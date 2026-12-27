@@ -23,12 +23,10 @@ if not exist ".venv\Scripts\python.exe" (
   "%FRIDAY_UV%" venv %FRIDAY_PYTHON_FLAGS% --python "%FRIDAY_PYTHON%" .venv
   if errorlevel 1 exit /b 1
 )
-"%FRIDAY_UV%" pip install --only-binary :all: --python ".venv\Scripts\python.exe" -r requirements.txt
+"%FRIDAY_UV%" pip install --only-binary :all: --python ".venv\Scripts\python.exe" -r requirements.txt -c windows.lock
 if errorlevel 1 exit /b 1
 set "HF_HUB_DISABLE_TELEMETRY=1"
 set "HF_HUB_DISABLE_XET=1"
-if not exist ".models\whisper-base\model.bin" (
-  ".venv\Scripts\python.exe" friday.py --prepare
-  if errorlevel 1 exit /b 1
-)
+".venv\Scripts\python.exe" -B build_assets.py ".models\whisper-base"
+if errorlevel 1 exit /b 1
 echo Codex Voice Control jest gotowy do uruchomienia.

@@ -3,6 +3,11 @@ import sys
 
 
 def main():
+    # Generate bindings for the UIAutomationCore on this computer. The type
+    # library can change after a Windows update or differ from the build host.
+    import comtypes.client
+
+    comtypes.client.gen_dir = None
     mode = sys.argv.pop(1) if len(sys.argv) > 1 else "panel"
     if mode == "panel":
         from panel import main as run

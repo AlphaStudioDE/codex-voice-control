@@ -6,9 +6,9 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
+from branding import VERSION
 from codex_chats import ChatAccessError, chat_uuid, codex_cli, list_chats
 from localization import normalize_control_name
-
 
 REPLAY_REQUESTS = {
     "pl": "Przeczytaj na głos swoją ostatnią gotową odpowiedź, bez wykonywania zadania ponownie.",
@@ -16,13 +16,17 @@ REPLAY_REQUESTS = {
 }
 
 
+def user_texts(turn):
+    for item in turn.get("items", []):
+        if item.get("type") != "userMessage" or not isinstance(item.get("content"), list):
+            continue
+        for part in item["content"]:
+            if isinstance(part, dict) and part.get("type") == "text" and isinstance(part.get("text"), str):
+                yield part["text"].strip()
+
+
 def is_replay_request(turn):
-    return any(
-        request in part.get("text", "")
-        for item in turn.get("items", []) if item.get("type") == "userMessage"
-        for part in item.get("content", []) if part.get("type") == "text"
-        for request in REPLAY_REQUESTS.values()
-    )
+    return any(request in text for text in user_texts(turn) for request in REPLAY_REQUESTS.values())
 
 
 class ReplayCancelled(Exception):
@@ -62,7 +66,7 @@ class ReplayConnection:
         self.reader.start()
         try:
             self.request("initialize", {
-                "clientInfo": {"name": "codex_voice_control", "version": "0.1.0"},
+                "clientInfo": {"name": "codex_voice_control", "version": VERSION},
             })
             self.send({"method": "initialized"})
         except BaseException:
@@ -108,10 +112,9 @@ class ReplayConnection:
         deadline = time.monotonic() + 12
         while True:
             message = self.receive(deadline)
-            if message.get("id") == request_id:
+            if message.get("id") == request_id and "method" not in message:
                 if "error" in message:
-                    error = message["error"]
-                    raise ChatAccessError(f"{method}: {error.get('message', 'request failed')}")
+                    raise ChatAccessError(f"{method}: request failed")
                 result = message.get("result")
                 if not isinstance(result, dict):
                     raise ChatAccessError(f"{method}: invalid response")
@@ -122,7 +125,13 @@ class ReplayConnection:
             "threadId": chat_uuid(chat_id), "limit": 1, "sortDirection": "desc",
             "itemsView": "full" if full else "notLoaded",
         })
-        return next(iter(result["data"]), None)
+        turns = result.get("data")
+        if not isinstance(turns, list) or (turns and not isinstance(turns[0], dict)):
+            raise ChatAccessError("Codex returned an invalid turn list.")
+        if turns and full and (not isinstance(turns[0].get("items"), list)
+                               or not all(isinstance(item, dict) for item in turns[0]["items"])):
+            raise ChatAccessError("Codex returned invalid turn items.")
+        return turns[0] if turns else None
 
 
 def completed_answer(turn, expected_turn_id=None):
@@ -130,11 +139,24 @@ def completed_answer(turn, expected_turn_id=None):
             or (expected_turn_id is not None and turn.get("id") != expected_turn_id)):
         return None
     messages = [
-        item["text"].strip() for item in turn["items"]
+        item["text"].strip() for item in turn.get("items", [])
         if item.get("type") == "agentMessage" and item.get("phase") in (None, "final_answer")
         and isinstance(item.get("text"), str) and item["text"].strip()
     ]
     return "\n\n".join(messages) or None
+
+
+def eligible_work(turn, call_started_at):
+    # A separate app-server can report a live voice turn as interrupted
+    # with no completion time. A finished interruption must never trigger replay.
+    return bool(
+        turn and turn.get("id") and turn.get("status") in {"inProgress", "interrupted"}
+        and turn.get("completedAt") is None
+        and isinstance(turn.get("startedAt"), int)
+        and int(call_started_at) <= turn["startedAt"] <= time.time() + 2
+        and any(user_texts(turn))
+        and not is_replay_request(turn)
+    )
 
 
 def identify_work(title, call_started_at, cancelled):
@@ -147,12 +169,7 @@ def identify_work(title, call_started_at, cancelled):
     with ReplayConnection(cancelled) as connection:
         while time.monotonic() < deadline and not cancelled.is_set():
             turn = connection.latest_turn(chat_id, full=True)
-            if (turn and turn.get("status") in {"inProgress", "interrupted"}
-                    and turn.get("completedAt") is None
-                    and isinstance(turn.get("startedAt"), int)
-                    and turn["startedAt"] >= int(call_started_at)
-                    and any(item.get("type") == "userMessage" for item in turn["items"])
-                    and not is_replay_request(turn)):
+            if eligible_work(turn, call_started_at):
                 return PendingAnswer(chat_id, title, turn["id"])
             cancelled.wait(1)
     return None
@@ -163,7 +180,9 @@ def wait_for_answer(ticket, cancelled):
     with ReplayConnection(cancelled) as connection:
         while time.monotonic() < deadline and not cancelled.is_set():
             turn = connection.latest_turn(ticket.chat_id)
-            if not turn or turn.get("id") != ticket.turn_id or turn.get("status") == "failed":
+            if (not turn or turn.get("id") != ticket.turn_id
+                    or turn.get("status") not in {"inProgress", "completed", "interrupted"}
+                    or (turn.get("status") == "interrupted" and turn.get("completedAt") is not None)):
                 return False
             if turn.get("status") == "completed":
                 return completed_answer(connection.latest_turn(ticket.chat_id, full=True), ticket.turn_id) is not None
@@ -177,9 +196,12 @@ class AutomaticReplay:
         self.future = self.cancelled = self.ticket = None
         self.phase = None
         self.attempt_after = 0
+        self.return_deadline = 0
 
     def submit(self, phase, operation, *args):
         self.phase = phase
+        if phase == "wait":
+            self.return_deadline = time.time() + 20 * 60
         self.cancelled = threading.Event()
         self.future = self.executor.submit(operation, *args, self.cancelled)
 
@@ -196,6 +218,11 @@ class AutomaticReplay:
         self.executor.shutdown(wait=False, cancel_futures=True)
 
     def check(self, desktop, call_active, call_started_at):
+        if self.phase == "wait" and (call_active or (self.return_deadline and time.time() > self.return_deadline)
+                                     or desktop.find_active_call()):
+            self.cancel()
+            print("Anulowano powrót do odczytu. Nowa rozmowa lub przekroczony czas.", flush=True)
+            return None
         if self.future is None:
             if call_active and time.monotonic() >= self.attempt_after:
                 title = desktop.voice_chat_title()
@@ -214,17 +241,17 @@ class AutomaticReplay:
         except (ChatAccessError, OSError, ValueError, KeyError, TypeError) as exc:
             print(f"Automatyczny odczyt: {exc}", flush=True)
             return None
-        if phase == "identify" and result and call_active and desktop.voice_chat_title() == result.title:
-            if desktop.suspend_for_replay():
-                self.ticket = result
-                self.submit("wait", wait_for_answer, result)
-                print("Wysłano polecenie rozłączenia głosu na czas pracy Codexa.", flush=True)
-                return "suspended"
-        if phase == "wait" and result and not call_active and not desktop.find_active_call():
-            if desktop.open_call(ticket.chat_id):
-                if desktop.request_replay(ticket.title):
-                    print("Wysłano do Codexa prośbę o ponowny odczyt.", flush=True)
-                    return "resumed"
-                desktop.close_reopened_chat(ticket.title)
-                print("Codex nie udostępnił pustego pola do wysłania prośby o odczyt.", flush=True)
+        if (phase == "identify" and result and call_active and desktop.voice_chat_title() == result.title
+                and desktop.suspend_for_replay()):
+            self.ticket = result
+            self.submit("wait", wait_for_answer, result)
+            print("Potwierdzono rozłączenie głosu na czas pracy Codexa.", flush=True)
+            return "suspended"
+        if (phase == "wait" and result and not call_active
+                and desktop.open_call(ticket.chat_id, expected_title=ticket.title)):
+            if desktop.request_replay(ticket.title):
+                print("Wysłano do Codexa prośbę o ponowny odczyt.", flush=True)
+                return "resumed"
+            desktop.close_reopened_chat(ticket.title)
+            print("Codex nie udostępnił pustego pola do wysłania prośby o odczyt.", flush=True)
         return None

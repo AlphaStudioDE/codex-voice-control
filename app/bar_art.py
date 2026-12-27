@@ -4,12 +4,11 @@ from math import pi, sin, tau
 import numpy as np
 from PIL import Image, ImageDraw
 
-
 BACKGROUND = "#080f1c"
 WAVE_HEIGHT = 53
 
 
-def save_tray_icon(path):
+def application_icon():
     image = Image.new("RGBA", (96, 96))
     draw = ImageDraw.Draw(image)
     draw.rounded_rectangle((3, 3, 92, 92), radius=25, fill="#111a30", outline="#314466", width=5)
@@ -20,8 +19,12 @@ def save_tray_icon(path):
     for offset, color, width in ((7, "#8c78f5", 7), (-4, "#9cecff", 8)):
         points = list(zip(x.tolist(), (48 + wave + offset * taper).tolist()))
         draw.line(points, fill=color, width=width, joint="curve")
-    path.parent.mkdir(exist_ok=True)
-    image.save(path, format="ICO", sizes=[(16, 16), (24, 24), (32, 32), (48, 48)])
+    return image
+
+
+def save_tray_icon(path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    application_icon().save(path, format="ICO", sizes=[(n, n) for n in (16, 24, 32, 48, 64, 96)])
 
 
 @lru_cache(maxsize=4)
@@ -55,13 +58,24 @@ def wave_geometry(width):
     return position, taper, fade, sample_count
 
 
+def _blend_planes(image, color, coverage, scratch):
+    """Blend each contiguous color plane with one reusable work buffer."""
+    for channel, intensity in zip(image, color):
+        np.subtract(intensity, channel, out=scratch)
+        np.multiply(scratch, coverage, out=scratch)
+        channel += scratch
+
+
 def wave_frame(level, phase, width, palette, opacity=1.0):
     position, taper, fade, sample_count = wave_geometry(width)
     center = WAVE_HEIGHT / 2
     extent = 14 + 15 * level
     top = max(0, int(center - extent))
     bottom = min(WAVE_HEIGHT, int(center + extent) + 1)
-    image = np.zeros((bottom - top, len(position), 4), dtype=np.float32)
+    # Keep the anti-aliased strokes and glow in premultiplied RGBA. Avoid
+    # allocating a four-channel temporary for each layer on every frame.
+    image = np.zeros((4, bottom - top, len(position)), dtype=np.float32)
+    scratch = np.empty_like(image[0])
     strokes = []
     glow_radius = 1.9 + 0.8 * level
     for index, (color, (line_width, frequency, gain)) in enumerate(zip(palette, WAVE_LAYERS)):
@@ -77,7 +91,7 @@ def wave_frame(level, phase, width, palette, opacity=1.0):
         glow = np.exp(-0.5 * (distance / (glow_radius * slope_scale)) ** 2)
         glow *= fade * (0.085 + 0.25 * level)
         rgb = np.array((*color, 255), dtype=np.float32)
-        image += (rgb - image) * glow[:, :, None]
+        _blend_planes(image, rgb, glow, scratch)
 
         # Measure how much of each pixel the stroke covers, including fractions.
         half_width = line_width / 2 * slope_scale
@@ -86,12 +100,14 @@ def wave_frame(level, phase, width, palette, opacity=1.0):
         strokes.append((rgb, coverage * fade * (0.35 + 0.65 * level)))
 
     for rgb, coverage in strokes:
-        image += (rgb - image) * coverage[:, :, None]
+        _blend_planes(image, rgb, coverage, scratch)
 
     if sample_count > 1:
-        image = image.reshape(bottom - top, width, sample_count, 4).mean(axis=2)
+        image = sum(image[:, :, k::sample_count] for k in range(sample_count)) / sample_count
     image *= opacity
-    band = Image.frombytes("RGBa", (width, bottom - top), np.rint(image).astype(np.uint8).tobytes()).convert("RGBA")
+    np.rint(image, out=image)
+    planes = tuple(Image.fromarray(channel) for channel in image.astype(np.uint8))
+    band = Image.merge("RGBa", planes).convert("RGBA")
     frame = Image.new("RGBA", (width, WAVE_HEIGHT))
     frame.paste(band, (0, top))
     return frame

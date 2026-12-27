@@ -9,9 +9,15 @@ import win32process
 from win32com.client import Dispatch
 
 from bar_art import save_tray_icon
-from branding import APP_NAME, APP_ROOT, INSTALL_ROOT, LEGACY_APP_NAME, TASK_NAME, TRAY_CLASS_PREFIX
+from branding import (
+    APP_NAME,
+    APP_ROOT,
+    INSTALL_ROOT,
+    LEGACY_APP_NAME,
+    TASK_NAME,
+    TRAY_CLASS_PREFIX,
+)
 from listener_state import request_stop
-
 
 ROOT = INSTALL_ROOT
 LAUNCHER = ROOT / "windowed.pyw"
@@ -92,7 +98,7 @@ def remove_autostart():
         return
 
 
-def migrate_autostart():
+def migrate_autostart(resume=False):
     scheduler = Dispatch("Schedule.Service")
     scheduler.Connect()
     folder = scheduler.GetFolder("\\")
@@ -104,16 +110,18 @@ def migrate_autostart():
         if actions.Count != 1:
             return
         action = actions.Item(1)
-        if Path(action.Path).name.casefold() != "pythonw.exe" or action.Arguments not in {
+        if Path(action.Path).name.casefold() == "pythonw.exe" and action.Arguments in {
             f'-s -B "{LAUNCHER}" listener',
             f'-B "{ROOT / "friday.py"}" --background',
         }:
-            return
-        action.Path = str(EXECUTABLE)
-        action.Arguments = "listener"
-        action.WorkingDirectory = str(ROOT)
-        definition.Settings.Enabled = task.Enabled
-        folder.RegisterTaskDefinition(TASK_NAME, definition, 4, definition.Principal.UserId, None, 3)
+            action.Path = str(EXECUTABLE)
+            action.Arguments = "listener"
+            action.WorkingDirectory = str(ROOT)
+            definition.Settings.Enabled = task.Enabled
+            task = folder.RegisterTaskDefinition(TASK_NAME, definition, 4, definition.Principal.UserId, None, 3)
+        if (resume and task.Enabled and Path(action.Path).resolve() == EXECUTABLE.resolve()
+                and action.Arguments == "listener"):
+            task.Run("")
         return
 
 
@@ -122,7 +130,7 @@ def main():
     if operation == "install":
         create_shortcuts(Path(sys.argv[2]))
         if COMPILED:
-            migrate_autostart()
+            migrate_autostart(resume="--resume" in sys.argv[3:])
     elif operation == "shortcut":
         create_shortcuts()
     elif operation == "stop":

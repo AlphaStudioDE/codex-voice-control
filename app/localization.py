@@ -3,7 +3,6 @@ import json
 import unicodedata
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parent
 CATALOG = json.loads((ROOT / "translations.json").read_text(encoding="utf-8"))
 ENGLISH = "en"

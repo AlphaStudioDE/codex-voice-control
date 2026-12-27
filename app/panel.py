@@ -12,21 +12,27 @@ import pywintypes
 import win32api
 import win32com.client
 import win32event
+
 from bar_art import (
-    BACKGROUND, WAVE_HEIGHT, WAVE_PALETTES, bar_shadow, save_tray_icon, wave_frame,
+    BACKGROUND,
+    WAVE_HEIGHT,
+    WAVE_PALETTES,
+    bar_shadow,
+    save_tray_icon,
+    wave_frame,
 )
-from branding import APP_NAME, INSTALL_ROOT as ROOT, TASK_NAME
+from branding import APP_NAME, TASK_NAME
+from branding import INSTALL_ROOT as ROOT
 from codex_audio import CodexAudioMeter
 from codex_chats import list_chats
 from layered_surface import LayeredSurface
-from listener_state import listener_running, request_stop
+from listener_state import listener_connected, listener_running, request_stop
 from localization import strings, windows_locale
 from overlay_window import OverlayWindow
-from tray import Tray
 from settings_dialog import SettingsDialog
-from voice_settings import load_phrases
 from setup_support import COMPILED, EXECUTABLE, LAUNCHER, app_arguments
-
+from tray import Tray
+from voice_settings import load_phrases
 
 PYTHON = EXECUTABLE
 LOG = ROOT / ".runtime" / "listener.log"
@@ -92,25 +98,6 @@ def register_autostart(scheduler, folder):
                                          TASK_LOGON_INTERACTIVE_TOKEN)
 
 
-def listener_connected():
-    try:
-        with LOG.open("rb") as stream:
-            stream.seek(max(0, LOG.stat().st_size - 8192))
-            lines = stream.read().decode("utf-8", errors="replace").splitlines()
-    except OSError:
-        return False
-    for line in reversed(lines):
-        if line.startswith(("Nasłuch lokalny: ", "Uruchomienie nasłuchu: ")):
-            break
-        if line.startswith(("Połączono.", "Wykryto rozmowę włączoną ręcznie.")):
-            return True
-        if line.startswith(("Rozłączono.", "Rozmowa zamknięta w Codexie.",
-                            "Okno rozmowy Codexa zostało zamknięte.",
-                            "Brak przycisków rozmowy w Codexie.")):
-            break
-    return False
-
-
 def manage_listener(action=None):
     pythoncom.CoInitialize()
     task = None
@@ -147,7 +134,7 @@ def manage_listener(action=None):
 def check_codex():
     pythoncom.CoInitialize()
     try:
-        from friday import Desktop, VOICE_BUTTONS
+        from friday import VOICE_BUTTONS, Desktop
 
         desktop = Desktop()
         if not desktop.select_call_window():
@@ -162,7 +149,8 @@ def check_codex():
 class Panel:
     def __init__(self, root, poll=True):
         self.root = root
-        self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="friday-panel")
+        self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="cvc-listener")
+        self.chat_executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="cvc-settings")
         self.pending = None
         self.pending_action = None
         self.status = None
@@ -216,9 +204,9 @@ class Panel:
             self.settings_window.focus_set()
             return
         self.settings_window = SettingsDialog(
-            self.root, self.apply_locale, lambda: self.executor.submit(check_codex),
+            self.root, self.apply_locale, lambda: self.chat_executor.submit(check_codex),
             lambda: (self.wave_level, self.wave_palette),
-            submit_chats=lambda: self.executor.submit(list_chats),
+            submit_chats=lambda: self.chat_executor.submit(list_chats),
         )
 
     def apply_locale(self, locale):
@@ -280,7 +268,7 @@ class Panel:
         if self.pending is not None and self.pending.done():
             try:
                 self.status = self.pending.result()
-            except Exception as exc:
+            except (OSError, RuntimeError, ValueError, pywintypes.error, pywintypes.com_error) as exc:
                 self.last_error = str(exc)
             self.pending = self.pending_action = None
         if self.pending is None:
@@ -307,6 +295,7 @@ class Panel:
         if self.surface is not None:
             self.surface.close()
         self.executor.shutdown(wait=False, cancel_futures=True)
+        self.chat_executor.shutdown(wait=False, cancel_futures=True)
         self.root.destroy()
 
 

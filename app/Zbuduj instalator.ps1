@@ -7,6 +7,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
+$docsRoot = if (Test-Path -LiteralPath (Join-Path $root 'LICENSE')) { $root } else { Split-Path -Parent $root }
 if (-not $Destination) {
     $Destination = Join-Path (Split-Path -Parent $root) 'Codex Voice Control Setup.exe'
 }
@@ -19,9 +20,18 @@ if (-not (Test-Path -LiteralPath $python -PathType Leaf)) { throw 'Run Przygotuj
 
 Push-Location -LiteralPath $root
 try {
+    $icon = Join-Path $BuildRoot 'CodexVoiceControl.ico'
+    & $python -B -c "from bar_art import save_tray_icon; from pathlib import Path; import sys; save_tray_icon(Path(sys.argv[1]))" $icon
+    if ($LASTEXITCODE -ne 0) { throw 'Could not build the application icon.' }
     if (-not $ReuseBuild) {
-        & $python -B -m nuitka --standalone --msvc=latest --assume-yes-for-downloads --jobs=12 --enable-plugin=tk-inter `
-            --include-package=comtypes --nofollow-import-to=comtypes.test,av --no-prefer-source-code `
+        # A fresh comtypes wheel creates its gen package on the first client
+        # import. Nuitka needs the package itself for in-memory UIA bindings,
+        # but not any machine-specific wrapper modules beneath it.
+        & $python -B -c "import comtypes.client, comtypes.gen; from pathlib import Path; import sys; sys.exit(0 if any((Path(p) / '__init__.py').is_file() for p in comtypes.gen.__path__) else 1)"
+        if ($LASTEXITCODE -ne 0) { throw 'Cannot prepare comtypes.gen in the build environment.' }
+        & $python -B -m nuitka --standalone --msvc=latest --assume-yes-for-downloads --jobs=8 --enable-plugin=tk-inter `
+            --include-package=comtypes '--nofollow-import-to=comtypes.test,comtypes.gen.*,av' --no-prefer-source-code `
+            "--windows-icon-from-ico=$icon" '--product-name=Codex Voice Control' --file-version=0.1.0.4 `
             "--user-package-configuration-file=$(Join-Path $root 'windows-bundle.nuitka-package.config.yml')" `
             --windows-console-mode=attach --include-data-files=translations.json=translations.json `
             --include-data-files=codex_voice_labels.json=codex_voice_labels.json --include-package-data=faster_whisper `
@@ -30,9 +40,19 @@ try {
     }
     $app = Join-Path $BuildRoot 'distribution.dist'
     if (-not (Test-Path -LiteralPath (Join-Path $app 'Cvc.exe') -PathType Leaf)) { throw 'Missing compiled application.' }
+    # SoXR 1.2 uses the stable Python ABI. Nuitka can omit its forwarding
+    # library even when it bundles python312.dll. Take both runtime files
+    # from the matching interpreter, independent of the host system PATH.
+    $basePython = & $python -B -c "import sys; print(sys.base_prefix)"
+    if ($LASTEXITCODE -ne 0 -or -not $basePython) { throw 'Could not find the base Python runtime.' }
+    foreach ($dll in 'python3.dll','vcruntime140_1.dll') {
+        $runtime = Join-Path $basePython $dll
+        if (-not (Test-Path -LiteralPath $runtime -PathType Leaf)) { throw "Missing runtime file: $runtime" }
+        Copy-Item -LiteralPath $runtime -Destination $app -Force
+    }
     if ($CpuRuntimeSource) {
         $revision = & git -C $CpuRuntimeSource rev-parse HEAD
-        if ($LASTEXITCODE -ne 0 -or $revision -ne 'a22ba1c63ee35d1a0d25db149aa2a66d36a6a732') {
+        if ($LASTEXITCODE -ne 0 -or $revision -ne '9682411cc1fe1251617838ea02e70fa91112159b') {
             throw 'Unexpected CTranslate2 source revision.'
         }
         $cpuDll = Join-Path $CpuRuntimeSource 'out\Release\ctranslate2.dll'
@@ -55,18 +75,22 @@ try {
 import subprocess
 import sys
 
-result = subprocess.run([sys.argv[1], "voice", "--help"], capture_output=True, timeout=30,
-                        creationflags=subprocess.CREATE_NO_WINDOW)
-if result.returncode or b"--from-wav" not in result.stdout:
-    sys.stderr.buffer.write(result.stderr)
-    raise SystemExit(1)
+from branding import APP_NAME, VERSION
+
+for option, expected in (("--version", f"{APP_NAME} {VERSION}".encode()),
+                         ("--help", b"--from-wav"), ("--check-automation", b"UI Automation OK")):
+    result = subprocess.run([sys.argv[1], "voice", option], capture_output=True, timeout=60,
+                            creationflags=subprocess.CREATE_NO_WINDOW)
+    if result.returncode or expected not in result.stdout:
+        sys.stderr.buffer.write(result.stderr)
+        raise SystemExit(f"Startup check failed: {option}")
 '@ | & $python -B - $exe
     if ($LASTEXITCODE -ne 0) { throw 'Compiled voice mode failed its startup check.' }
 
     $notices = Join-Path $BuildRoot 'licenses'
     New-Item -ItemType Directory -Force -Path $notices | Out-Null
     foreach ($notice in 'LICENSE', 'THIRD_PARTY_NOTICES.md') {
-        Copy-Item -LiteralPath (Join-Path (Split-Path -Parent $root) $notice) -Destination $notices
+        Copy-Item -LiteralPath (Join-Path $docsRoot $notice) -Destination $notices
     }
     if ($CpuRuntimeSource) {
         $cpuNotices = @{
@@ -81,22 +105,9 @@ if result.returncode or b"--from-wav" not in result.stdout:
             Copy-Item -LiteralPath (Join-Path $CpuRuntimeSource $item.Value) -Destination (Join-Path $notices "$($item.Key)-LICENSE.txt")
         }
     }
-    Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/PortAudio/portaudio/v19.7.0/LICENSE.txt' `
-        -OutFile (Join-Path $notices 'PortAudio-LICENSE.txt')
     $model = Join-Path $root '.models\whisper-base'
-    foreach ($name in 'config.json', 'model.bin', 'tokenizer.json', 'vocabulary.txt') {
-        if (-not (Test-Path -LiteralPath (Join-Path $model $name) -PathType Leaf)) {
-            throw 'Run Przygotuj.cmd first to obtain the speech model.'
-        }
-    }
-    $hash = (Get-FileHash -LiteralPath (Join-Path $model 'model.bin') -Algorithm SHA256).Hash
-    if ($hash -ne 'D01C3014881C9C6F3133C182F3D2887EB6CA1C789A7538C5C007196857A0A6A9') {
-        throw 'Unexpected Whisper base model revision.'
-    }
-    Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/openai/whisper/main/LICENSE' `
-        -OutFile (Join-Path $notices 'Whisper-LICENSE.txt')
-    'Systran/faster-whisper-base, revision ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66 (MIT)' |
-        Set-Content -LiteralPath (Join-Path $notices 'Whisper-model.txt') -Encoding utf8
+    & $python -B build_assets.py $model $app $notices
+    if ($LASTEXITCODE -ne 0) { throw 'Speech or license assets failed verification.' }
     @'
 from importlib.metadata import distributions
 from pathlib import Path
@@ -110,7 +121,7 @@ for dist in distributions():
     if key.lower() == "av":
         continue
     files = [item for item in dist.files or ()
-             if item.name.lower().startswith(("license", "copying", "notice", "authors"))]
+             if item.name.lower().startswith(("license", "licence", "copying", "notice", "authors"))]
     for item in files:
         source = dist.locate_file(item)
         if source.is_file() and not item.is_absolute() and ".." not in item.parts:
@@ -125,10 +136,15 @@ for license_file in (Path(sys.base_prefix) / "tcl").glob("*/license.terms"):
 '@ | & $python -B - $notices
     if ($LASTEXITCODE -ne 0) { throw 'Could not gather third-party license notices.' }
     & $compiler /V2 "/DAPPDIST=$app" "/DNOTICES=$notices" "/DOUTFILE=$Destination" `
-        "/DAPPMODEL=$model" `
-        "/DAPPREADME=$(Join-Path (Split-Path -Parent $root) 'README.md')" (Join-Path $root 'Codex Voice Control Setup.nsi')
+        "/DAPPMODEL=$model" "/DAPPICON=$icon" "/DAPPDOCS=$docsRoot" `
+        "/DAPPREADME=$(Join-Path $docsRoot 'README.md')" (Join-Path $root 'Codex Voice Control Setup.nsi')
     if ($LASTEXITCODE -ne 0) { throw 'Could not build the installer.' }
-    Get-Item -LiteralPath $Destination | Select-Object FullName,Length
+    $package = Get-Item -LiteralPath $Destination
+    $version = & $python -B -c "from branding import VERSION; print(VERSION)"
+    if ($LASTEXITCODE -ne 0 -or $package.VersionInfo.ProductVersion -ne $version) {
+        throw 'Installer product version does not match the application.'
+    }
+    $package | Select-Object FullName,Length
 } finally {
     Pop-Location
 }

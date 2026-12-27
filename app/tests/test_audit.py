@@ -1,5 +1,5 @@
-import ctypes
 import asyncio
+import ctypes
 import io
 import json
 import queue
@@ -20,18 +20,24 @@ from unittest.mock import Mock, patch
 import numpy as np
 
 import chimes
-from codex_chats import chat_link, codex_cli
 import desktop_tools
 import friday
 import voice_settings as settings
 from bar_art import WAVE_HEIGHT, WAVE_PALETTES, wave_frame
 from branding import APP_NAME
 from codex_audio import ReplyPlayback
+from codex_chats import chat_link, codex_cli
 from localization import CATALOG, normalize_control_name, strings
-from settings_art import BG, CARD, rounded_surface, style_settings
+from settings_art import BG, preview_art, rounded_surface, style_settings, tone_levels
 from settings_dialog import SettingsDialog
-from setup_support import app_processes, LAUNCHER, WINDOWED
-from voice_replay import AutomaticReplay, PendingAnswer, REPLAY_REQUESTS, completed_answer, is_replay_request
+from setup_support import LAUNCHER, WINDOWED, app_processes
+from voice_replay import (
+    REPLAY_REQUESTS,
+    AutomaticReplay,
+    PendingAnswer,
+    completed_answer,
+    is_replay_request,
+)
 
 
 class PreferencesTests(unittest.TestCase):
@@ -82,6 +88,96 @@ class PreferencesTests(unittest.TestCase):
 
 
 class SettingsWindowTests(unittest.TestCase):
+    def test_default_width_survives_hidden_start(self):
+        sizes = []
+        dialog = SimpleNamespace(
+            ready=False, size_job=None, requested_width=670, work_area_size=lambda: (1920, 1080),
+            chrome=SimpleNamespace(winfo_reqheight=lambda: 120),
+            content=SimpleNamespace(winfo_reqheight=lambda: 350),
+            bottom=SimpleNamespace(winfo_reqheight=lambda: 64),
+            winfo_width=lambda: 200, winfo_height=lambda: 200, minsize=lambda *_: None, geometry=sizes.append,
+        )
+        SettingsDialog.fit_window(dialog)
+        SettingsDialog.fit_window(dialog)
+        self.assertEqual(sizes, ["670x534", "670x534"])
+
+    def test_layout_shortcuts_and_preview_state(self):
+        with (
+            patch("settings_dialog.load_phrases", return_value=settings.default_phrases("pl-PL")),
+            patch.object(SettingsDialog, "deiconify"),
+            patch.object(SettingsDialog, "set_dark_titlebar"),
+            patch("settings_dialog.play_chime") as play,
+        ):
+            root = tk.Tk()
+            root.withdraw()
+            try:
+                w = SettingsDialog(root, lambda *_: None, lambda: None, lambda: (0, WAVE_PALETTES["ready"]))
+                root.update()
+                self.assertFalse(w.dirty)
+                self.assertTrue(w.nav_buttons["sounds"].instate(["selected"]))
+                w.step_section(1)
+                self.assertTrue(w.nav_buttons["phrases"].instate(["selected"]))
+                self.assertFalse(w.dirty)
+                w.layout_choice.buttons[1].invoke()
+                root.update()
+                self.assertTrue(w.dirty)
+                self.assertEqual((w.layout, w.section), ("sidebar", "phrases"))
+                w.layout_choice.buttons[2].invoke()
+                self.assertFalse(w.dirty)
+                w.step_section(-1)
+                choice, preview = w.choices["connected"]
+                choice.current(chimes.TONES.index("mute"))
+                choice.event_generate("<<ComboboxSelected>>")
+                self.assertTrue(preview.instate(["disabled"]))
+                preview.invoke()
+                play.assert_not_called()
+                choice.current(chimes.TONES.index("drop"))
+                choice.event_generate("<<ComboboxSelected>>")
+                preview.invoke()
+                play.assert_called_once_with("drop", preview=True)
+                start = w.previewing[2]
+                self.assertGreater(w.preview_level(start + .06), 0)
+                self.assertEqual(w.preview_level(start + 1), 0)
+                self.assertIsNone(w.previewing)
+                w.destroy()
+                root.update()
+                self.assertFalse(root.tk.call("after", "info"))
+            finally:
+                root.destroy()
+
+    def test_narrow_translations_and_save_errors_stay_visible(self):
+        with (
+            patch("settings_dialog.load_phrases", return_value=settings.default_phrases("pl-PL")),
+            patch.object(SettingsDialog, "deiconify"),
+            patch.object(SettingsDialog, "set_dark_titlebar"),
+            patch("settings_dialog.save_phrases", side_effect=PermissionError(13, "Access denied")),
+        ):
+            root = tk.Tk()
+            root.withdraw()
+            try:
+                w = SettingsDialog(root, lambda *_: None, lambda: None, lambda: (0, WAVE_PALETTES["ready"]))
+                root.update()
+                for code in ("el-GR", "hy-AM", "ml"):
+                    w.canvas_width = w.px(342)
+                    w.interface.current(w.locales.index(code))
+                    w.translate(w.speech.current())
+                    root.update_idletasks()
+                    self.assertLessEqual(w.navigation.winfo_reqwidth(), w.canvas_width)
+                    check, save = w.check_button, w.save_button
+                    if check.winfo_reqwidth() + save.winfo_reqwidth() > w.canvas_width:
+                        self.assertNotEqual(check.grid_info()["row"], save.grid_info()["row"])
+                w.edited()
+                w.save()
+                self.assertTrue(w.dirty)
+                self.assertEqual(w.message.winfo_manager(), "grid")
+                self.assertEqual(w.feedback.get(), "Access denied")
+                w.canvas_width = w.px(820)
+                w.wrap_message()
+                self.assertEqual(check.grid_info()["row"], save.grid_info()["row"])
+                w.destroy()
+            finally:
+                root.destroy()
+
     def test_hover_survives_native_active_state_reset(self):
         root = tk.Tk()
         root.withdraw()
@@ -104,9 +200,9 @@ class SettingsWindowTests(unittest.TestCase):
             style_settings(root)
             style = ttk.Style(root)
             for name, outer in (
-                ("Fold.TButton", BG), ("Accent.TButton", BG), ("Settings.TButton", BG),
-                ("Navigation.TButton", CARD), ("OpenSection.TButton", CARD), ("Preview.TButton", CARD),
-                ("Settings.TCombobox", CARD), ("Chrome.Settings.TCombobox", BG),
+                ("Tab.TButton", BG), ("Accent.TButton", BG), ("Settings.TButton", BG),
+                ("Navigation.TButton", BG), ("Layout.TButton", BG), ("Preview.TButton", BG),
+                ("Settings.TCombobox", BG), ("Refresh.TButton", BG),
             ):
                 for states in ((), ("active",), ("pressed", "active"), ("focus", "active"),
                                ("selected",), ("disabled",)):
@@ -163,12 +259,15 @@ class SettingsWindowTests(unittest.TestCase):
                     dialog = SettingsDialog(root, applied.append, lambda: future,
                                             lambda: (0, WAVE_PALETTES["ready"]), submit_chats)
                     self.assertEqual(dialog.layout, "compact")
+                    selected = dialog.speech.current()
+                    dialog.speech.event_generate("<MouseWheel>", delta=-120)
+                    self.assertEqual(dialog.speech.current(), selected)
                     self.assertEqual(dialog.title(), f"{APP_NAME} · Ustawienia")
                     self.assertEqual(dialog.groups["sounds"].winfo_manager(), "grid")
                     self.assertFalse(dialog.groups["phrases"].winfo_manager())
-                    dialog.fold_buttons["phrases"].invoke()
+                    dialog.nav_buttons["phrases"].invoke()
                     dialog.editors["stop"].insert("end", "\nfinish")
-                    dialog.fold_buttons["chat"].invoke()
+                    dialog.nav_buttons["chat"].invoke()
                     self.assertTrue(dialog.auto_replay.get())
                     dialog.replay_check.invoke()
                     self.assertFalse(dialog.auto_replay.get())
@@ -192,12 +291,13 @@ class SettingsWindowTests(unittest.TestCase):
                         self.assertEqual(dialog.layout, layout)
                         self.assertEqual(choice.current(), chimes.TONES.index("drop"))
                         self.assertEqual(dialog.editors["stop"].get("1.0", "end-1c"), "stop\nfinish")
-                        self.assertEqual(dialog.groups["sounds"].winfo_manager(), "grid")
+                        self.assertEqual(dialog.groups["chat"].winfo_manager(), "grid")
+                        self.assertEqual(dialog.section, "chat")
                     dialog.layout_choice.current(1)
                     dialog.change_layout()
                     dialog.resize_content(SimpleNamespace(width=440))
                     self.assertEqual(int(dialog.navigation.grid_info()["row"]), 0)
-                    self.assertEqual(int(dialog.groups["sounds"].grid_info()["row"]), 1)
+                    self.assertEqual(int(dialog.groups["chat"].grid_info()["row"]), 1)
                     dialog.nav_buttons["languages"].invoke()
                     self.assertEqual(dialog.groups["languages"].winfo_manager(), "grid")
                     dialog.interface.current(dialog.locales.index("ar"))
@@ -212,6 +312,10 @@ class SettingsWindowTests(unittest.TestCase):
                     self.assertEqual(saved.sounds["ready"], "drop")
                     self.assertEqual(saved.chat_id, chat_id)
                     self.assertFalse(saved.auto_replay)
+                    self.assertEqual(applied, ["ar"])
+                    dialog.chat_notice = "chat_missing"
+                    dialog.save()
+                    self.assertEqual(dialog.notice, "chat_missing")
                     self.assertEqual(applied, ["ar"])
                     dialog.chat_mode.current(0)
                     dialog.update_chat_controls()
@@ -230,6 +334,20 @@ class SettingsWindowTests(unittest.TestCase):
 
 
 class AudioTests(unittest.TestCase):
+    def test_sound_previews_are_derived_from_each_chime(self):
+        for tone in chimes.NOTES:
+            samples = tone_levels(tone, 21)
+            self.assertEqual(len(samples), 21)
+            self.assertTrue(all(0 <= value <= 1 for value in samples))
+            self.assertAlmostEqual(max(samples), 1.0)
+        rise, fall = tone_levels("rise", 21), tone_levels("fall", 21)
+        self.assertLess(max(rise[:10]), max(rise[11:]))
+        self.assertGreater(max(fall[:10]), max(fall[11:]))
+        for height in (18, 24, 35):
+            icons = [preview_art(name, height) for name in chimes.TONES]
+            self.assertTrue(all(image.height == height and image.getbbox() for image in icons))
+            self.assertEqual(len({icons[i].tobytes() for i in (0, 1, -1, -2)}), 4)
+
     def test_chime_samples_and_wave_strokes(self):
         sounds = [chimes.chime_wave(tone) for tone in chimes.NOTES]
         self.assertEqual(len(set(sounds)), 11)
@@ -307,7 +425,7 @@ class WindowsIntegrationTests(unittest.TestCase):
             controller.future = Future()
             controller.future.set_result(True)
             self.assertEqual(controller.check(desktop, False, 0), "resumed")
-            desktop.open_call.assert_called_once_with(chat)
+            desktop.open_call.assert_called_once_with(chat, expected_title="Test")
             desktop.request_replay.assert_called_once_with("Test")
         finally:
             controller.close()
@@ -411,7 +529,7 @@ class WindowsIntegrationTests(unittest.TestCase):
         class Blocks:
             def get(self, timeout):
                 clock.now = next(steps)
-                return 0, b""
+                return 0, b"", clock.now
 
             def get_nowait(self):
                 raise queue.Empty
@@ -446,6 +564,7 @@ class WindowsIntegrationTests(unittest.TestCase):
 
     def test_overlay_releases_bitmap_if_select_fails(self):
         from PIL import Image
+
         from layered_surface import BitmapHeader, LayeredSurface
 
         self.assertEqual(ctypes.sizeof(BitmapHeader), 40)
@@ -475,22 +594,27 @@ class WindowsIntegrationTests(unittest.TestCase):
                     command=sys.executable, args=["-B", "-c", command],
                     cwd=str(Path(friday.__file__).resolve().parent),
                 )
-                async with stdio_client(parameters) as (read, write):
-                    async with ClientSession(read, write) as session:
-                        hello = await session.initialize()
-                        self.assertEqual(hello.serverInfo.name, APP_NAME)
-                        names = {tool.name for tool in (await session.list_tools()).tools}
-                        self.assertEqual(names, {
-                            "notify_answer_ready", "browser_open", "browser_focus", "browser_new_tab",
-                            "browser_search", "browser_type", "browser_click", "browser_youtube",
-                            "capture_screen",
-                        })
-                        result = await session.call_tool("notify_answer_ready", {"summary": "test result"})
-                        self.assertFalse(result.isError)
-                        message = json.loads(next(inbox.glob("*.json")).read_text(encoding="utf-8"))
-                        self.assertEqual(message["summary"], "test result")
-                        invalid = await session.call_tool("browser_open", {"url": "file:///C:/test.txt"})
-                        self.assertTrue(invalid.isError)
+                async with stdio_client(parameters) as (read, write), ClientSession(read, write) as session:
+                    hello = await session.initialize()
+                    self.assertEqual(hello.server_info.name, APP_NAME)
+                    names = {tool.name for tool in (await session.list_tools()).tools}
+                    self.assertEqual(names, {
+                        "notify_answer_ready", "browser_open", "browser_focus", "browser_new_tab",
+                        "browser_search", "browser_type", "browser_click", "browser_youtube",
+                        "capture_screen",
+                    })
+                    result = await session.call_tool("notify_answer_ready", {"summary": "test result"})
+                    self.assertFalse(result.is_error)
+                    message = json.loads(next(inbox.glob("*.json")).read_text(encoding="utf-8"))
+                    self.assertEqual(message["summary"], "test result")
+                    invalid = await session.call_tool("browser_open", {"url": "file:///C:/test.txt"})
+                    self.assertTrue(invalid.is_error)
+                    invalid = await session.call_tool("browser_type", {"text": ""})
+                    self.assertTrue(invalid.is_error)
+                    self.assertIn("1500", str(invalid.content))
+                    invalid = await session.call_tool("browser_click", {"label": ""})
+                    self.assertTrue(invalid.is_error)
+                    self.assertIn("przycisku", str(invalid.content))
 
         asyncio.run(run())
 

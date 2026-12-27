@@ -61,7 +61,8 @@
       "chat_empty": "በCodex ውስጥ ምንም ስም የተሰጣቸው ውይይቶች አልተገኙም።",
       "chat_error": "የCodex ውይይት ዝርዝርን መጫን አልተቻለም።",
       "chat_choose": "ከዝርዝሩ ውስጥ ውይይት ይምረጡ።",
-      "chat_missing": "የተቀመጠው ውይይት አይገኝም። ዝርዝሩን ያድሱ ወይም ሌላ ውይይት ይምረጡ።"
+      "chat_missing": "የተቀመጠው ውይይት አይገኝም። ዝርዝሩን ያድሱ ወይም ሌላ ውይይት ይምረጡ።",
+      "auto_replay": "በሥራ ላይ ሳለ ድምፅን አቋርጥ እና መልሱ ሲዘጋጅ ጮክ ብለህ አንብብ"
     }
   },
   "ar": {
@@ -126,7 +127,8 @@
       "chat_empty": "لم يتم العثور على محادثات مسمّاة في Codex.",
       "chat_error": "تعذر تحميل قائمة محادثات Codex.",
       "chat_choose": "حدد محادثة من القائمة.",
-      "chat_missing": "المحادثة المحفوظة غير متاحة. حدّث القائمة أو اختر محادثة أخرى."
+      "chat_missing": "المحادثة المحفوظة غير متاحة. حدّث القائمة أو اختر محادثة أخرى.",
+      "auto_replay": "أوقف المحادثة الصوتية أثناء العمل واقرأ الإجابة عند جاهزيتها"
     }
   },
   "bg-BG": {
@@ -191,7 +193,8 @@
       "chat_empty": "В Codex не са намерени именувани чатове.",
       "chat_error": "Списъкът с чатове на Codex не можа да се зареди.",
       "chat_choose": "Изберете чат от списъка.",
-      "chat_missing": "Запазеният чат не е достъпен. Опреснете списъка или изберете друг чат."
+      "chat_missing": "Запазеният чат не е достъпен. Опреснете списъка или изберете друг чат.",
+      "auto_replay": "Спиране на гласа по време на работа и прочитане на готовия отговор"
     }
   },
   "bn-BD": {
@@ -256,7 +259,8 @@
       "chat_empty": "Codex-এ কোনো নামযুক্ত চ্যাট পাওয়া যায়নি।",
       "chat_error": "Codex চ্যাট তালিকা লোড করা যায়নি।",
       "chat_choose": "তালিকা থেকে একটি চ্যাট নির্বাচন করুন।",
-      "chat_missing": "সংরক্ষিত চ্যাটটি পাওয়া যাচ্ছে না। তালিকা রিফ্রেশ করুন বা অন্য চ্যাট নির্বাচন করুন।"
+      "chat_missing": "সংরক্ষিত চ্যাটটি পাওয়া যাচ্ছে না। তালিকা রিফ্রেশ করুন বা অন্য চ্যাট নির্বাচন করুন।",
+      "auto_replay": "কাজের সময় ভয়েস বন্ধ রেখে উত্তর তৈরি হলে পড়ে শোনান"
     }
   },
   "bs-BA": {
@@ -321,7 +325,8 @@
       "chat_empty": "U Codexu nisu pronađeni imenovani razgovori.",
       "chat_error": "Nije moguće učitati listu Codex razgovora.",
       "chat_choose": "Odaberite razgovor s liste.",
-      "chat_missing": "Spremljeni razgovor nije dostupan. Osvježite listu ili odaberite drugi razgovor."
+      "chat_missing": "Spremljeni razgovor nije dostupan. Osvježite listu ili odaberite drugi razgovor.",
+      "auto_replay": "Pauziraj glas tokom rada i pročitaj gotov odgovor"
     }
   },
   "ca-ES": {
@@ -386,7 +391,8 @@
       "chat_empty": "No s'han trobat xats amb nom a Codex.",
       "chat_error": "No s'ha pogut carregar la llista de xats de Codex.",
       "chat_choose": "Selecciona un xat de la llista.",
-      "chat_missing": "El xat desat no està disponible. Actualitza la llista o selecciona'n un altre."
+      "chat_missing": "El xat desat no està disponible. Actualitza la llista o selecciona'n un altre.",
+      "auto_replay": "Pausa la veu durant la feina i llegeix la resposta quan estigui a punt"
     }
   },
   "cs-CZ": {
@@ -451,7 +457,8 @@
       "chat_empty": "V Codexu nebyly nalezeny žádné pojmenované chaty.",
       "chat_error": "Seznam chatů Codex se nepodařilo načíst.",
       "chat_choose": "Vyberte chat ze seznamu.",
-      "chat_missing": "Uložený chat není dostupný. Obnovte seznam nebo vyberte jiný chat."
+      "chat_missing": "Uložený chat není dostupný. Obnovte seznam nebo vyberte jiný chat.",
+      "auto_replay": "Během práce přerušit hovor a přečíst hotovou odpověď"
     }
   },
   "da-DK": {
@@ -516,7 +523,8 @@
       "chat_empty": "Ingen navngivne chats fundet i Codex.",
       "chat_error": "Kunne ikke indlæse Codex-chatlisten.",
       "chat_choose": "Vælg en chat fra listen.",
-      "chat_missing": "Den gemte chat er ikke tilgængelig. Opdater listen, eller vælg en anden chat."
+      "chat_missing": "Den gemte chat er ikke tilgængelig. Opdater listen, eller vælg en anden chat.",
+      "auto_replay": "Sæt stemmen på pause under arbejdet, og læs svaret højt, når det er klar"
     }
   },
   "de-DE": {
@@ -581,7 +589,8 @@
       "chat_empty": "Keine benannten Chats in Codex gefunden.",
       "chat_error": "Codex-Chatliste konnte nicht geladen werden.",
       "chat_choose": "Wählen Sie einen Chat aus der Liste aus.",
-      "chat_missing": "Der gespeicherte Chat ist nicht verfügbar. Liste aktualisieren oder anderen Chat wählen."
+      "chat_missing": "Der gespeicherte Chat ist nicht verfügbar. Liste aktualisieren oder anderen Chat wählen.",
+      "auto_replay": "Sprachchat während der Arbeit pausieren und die fertige Antwort vorlesen"
     }
   },
   "el-GR": {
@@ -646,7 +655,8 @@
       "chat_empty": "Δεν βρέθηκαν επώνυμες συνομιλίες στο Codex.",
       "chat_error": "Δεν ήταν δυνατή η φόρτωση της λίστας συνομιλιών του Codex.",
       "chat_choose": "Επιλέξτε μια συνομιλία από τη λίστα.",
-      "chat_missing": "Η αποθηκευμένη συνομιλία δεν είναι διαθέσιμη. Ανανεώστε τη λίστα ή επιλέξτε άλλη συνομιλία."
+      "chat_missing": "Η αποθηκευμένη συνομιλία δεν είναι διαθέσιμη. Ανανεώστε τη λίστα ή επιλέξτε άλλη συνομιλία.",
+      "auto_replay": "Παύση φωνής κατά την εργασία και εκφώνηση της τελικής απάντησης"
     }
   },
   "en": {
@@ -711,7 +721,8 @@
       "chat_empty": "No named chats found in Codex.",
       "chat_error": "Could not load the Codex chat list.",
       "chat_choose": "Select a chat from the list.",
-      "chat_missing": "The saved chat is unavailable. Refresh the list or select another chat."
+      "chat_missing": "The saved chat is unavailable. Refresh the list or select another chat.",
+      "auto_replay": "Pause voice while Codex works and read the answer aloud when ready"
     }
   },
   "es-419": {
@@ -776,7 +787,8 @@
       "chat_empty": "No se encontraron chats con nombre en Codex.",
       "chat_error": "No se pudo cargar la lista de chats de Codex.",
       "chat_choose": "Selecciona un chat de la lista.",
-      "chat_missing": "El chat guardado no está disponible. Actualiza la lista o selecciona otro chat."
+      "chat_missing": "El chat guardado no está disponible. Actualiza la lista o selecciona otro chat.",
+      "auto_replay": "Pausar la voz mientras Codex trabaja y leer la respuesta en voz alta al terminar"
     }
   },
   "es-ES": {
@@ -841,7 +853,8 @@
       "chat_empty": "No se han encontrado chats con nombre en Codex.",
       "chat_error": "No se ha podido cargar la lista de chats de Codex.",
       "chat_choose": "Selecciona un chat de la lista.",
-      "chat_missing": "El chat guardado no está disponible. Actualiza la lista o selecciona otro chat."
+      "chat_missing": "El chat guardado no está disponible. Actualiza la lista o selecciona otro chat.",
+      "auto_replay": "Pausar la voz mientras Codex trabaja y leer la respuesta en voz alta al terminar"
     }
   },
   "et-EE": {
@@ -906,7 +919,8 @@
       "chat_empty": "Codexist ei leitud nimega vestlusi.",
       "chat_error": "Codexi vestluste loendit ei saanud laadida.",
       "chat_choose": "Vali loendist vestlus.",
-      "chat_missing": "Salvestatud vestlus pole saadaval. Värskenda loendit või vali teine vestlus."
+      "chat_missing": "Salvestatud vestlus pole saadaval. Värskenda loendit või vali teine vestlus.",
+      "auto_replay": "Peata hääl töö ajaks ja loe valmis vastus ette"
     }
   },
   "fa": {
@@ -971,7 +985,8 @@
       "chat_empty": "هیچ چت نام‌گذاری‌شده‌ای در Codex پیدا نشد.",
       "chat_error": "فهرست چت‌های Codex بارگیری نشد.",
       "chat_choose": "یک چت را از فهرست انتخاب کنید.",
-      "chat_missing": "چت ذخیره‌شده در دسترس نیست. فهرست را تازه‌سازی کنید یا چت دیگری را انتخاب نمایید."
+      "chat_missing": "چت ذخیره‌شده در دسترس نیست. فهرست را تازه‌سازی کنید یا چت دیگری را انتخاب نمایید.",
+      "auto_replay": "هنگام کار مکالمهٔ صوتی را متوقف کن و پاسخ آماده را با صدای بلند بخوان"
     }
   },
   "fi-FI": {
@@ -1036,7 +1051,8 @@
       "chat_empty": "Codexista ei löytynyt nimettyjä keskusteluja.",
       "chat_error": "Codex-keskusteluluetteloa ei voitu ladata.",
       "chat_choose": "Valitse keskustelu luettelosta.",
-      "chat_missing": "Tallennettu keskustelu ei ole käytettävissä. Päivitä luettelo tai valitse toinen keskustelu."
+      "chat_missing": "Tallennettu keskustelu ei ole käytettävissä. Päivitä luettelo tai valitse toinen keskustelu.",
+      "auto_replay": "Keskeytä puhe työn ajaksi ja lue valmis vastaus ääneen"
     }
   },
   "fr-CA": {
@@ -1101,7 +1117,8 @@
       "chat_empty": "Aucun clavardage nommé trouvé dans Codex.",
       "chat_error": "Impossible de charger la liste des clavardages Codex.",
       "chat_choose": "Sélectionnez un clavardage dans la liste.",
-      "chat_missing": "Le clavardage enregistré n'est pas disponible. Actualisez la liste ou sélectionnez un autre clavardage."
+      "chat_missing": "Le clavardage enregistré n'est pas disponible. Actualisez la liste ou sélectionnez un autre clavardage.",
+      "auto_replay": "Suspendre la voix pendant le travail et lire la réponse à voix haute dès qu’elle est prête"
     }
   },
   "fr-FR": {
@@ -1166,7 +1183,8 @@
       "chat_empty": "Aucune discussion nommée trouvée dans Codex.",
       "chat_error": "Impossible de charger la liste des discussions Codex.",
       "chat_choose": "Sélectionnez une discussion dans la liste.",
-      "chat_missing": "La discussion enregistrée n'est pas disponible. Actualisez la liste ou sélectionnez une autre discussion."
+      "chat_missing": "La discussion enregistrée n'est pas disponible. Actualisez la liste ou sélectionnez une autre discussion.",
+      "auto_replay": "Suspendre la voix pendant le travail et lire la réponse à voix haute dès qu’elle est prête"
     }
   },
   "gu-IN": {
@@ -1231,7 +1249,8 @@
       "chat_empty": "Codex માં કોઈ નામવાળી ચેટ મળી નથી.",
       "chat_error": "Codex ચેટ સૂચિ લોડ કરી શકાઈ નથી.",
       "chat_choose": "સૂચિમાંથી ચેટ પસંદ કરો.",
-      "chat_missing": "સાચવેલી ચેટ ઉપલબ્ધ નથી. સૂચિ રિફ્રેશ કરો અથવા બીજી ચેટ પસંદ કરો."
+      "chat_missing": "સાચવેલી ચેટ ઉપલબ્ધ નથી. સૂચિ રિફ્રેશ કરો અથવા બીજી ચેટ પસંદ કરો.",
+      "auto_replay": "કામ દરમિયાન અવાજ અટકાવો અને જવાબ તૈયાર થાય ત્યારે વાંચી સંભળાવો"
     }
   },
   "hi-IN": {
@@ -1296,7 +1315,8 @@
       "chat_empty": "Codex में कोई नाम वाली चैट नहीं मिली।",
       "chat_error": "Codex चैट सूची लोड नहीं की जा सकी।",
       "chat_choose": "सूची से एक चैट चुनें।",
-      "chat_missing": "सहेजी गई चैट उपलब्ध नहीं है। सूची रीफ़्रेश करें या कोई अन्य चैट चुनें।"
+      "chat_missing": "सहेजी गई चैट उपलब्ध नहीं है। सूची रीफ़्रेश करें या कोई अन्य चैट चुनें।",
+      "auto_replay": "काम के दौरान वॉइस चैट रोकें और जवाब तैयार होने पर पढ़कर सुनाएँ"
     }
   },
   "hi-Latn": {
@@ -1361,7 +1381,8 @@
       "chat_empty": "Codex mein koi named chat nahi mili.",
       "chat_error": "Codex chat list load nahi ho saki.",
       "chat_choose": "List se ek chat chunein.",
-      "chat_missing": "Saved chat uplabdh nahi hai. List refresh karein ya dusri chat chunein."
+      "chat_missing": "Saved chat uplabdh nahi hai. List refresh karein ya dusri chat chunein.",
+      "auto_replay": "Kaam ke dauran voice chat rokein aur jawab taiyar hone par padhkar sunayein"
     }
   },
   "hr-HR": {
@@ -1426,7 +1447,8 @@
       "chat_empty": "U Codexu nisu pronađeni imenovani razgovori.",
       "chat_error": "Nije moguće učitati popis Codex razgovora.",
       "chat_choose": "Odaberite razgovor s popisa.",
-      "chat_missing": "Spremljeni razgovor nije dostupan. Osvježite popis ili odaberite drugi razgovor."
+      "chat_missing": "Spremljeni razgovor nije dostupan. Osvježite popis ili odaberite drugi razgovor.",
+      "auto_replay": "Pauziraj glas tijekom rada i pročitaj gotov odgovor"
     }
   },
   "hu-HU": {
@@ -1491,7 +1513,8 @@
       "chat_empty": "Nem találhatók elnevezett csevegések a Codexben.",
       "chat_error": "A Codex csevegési lista betöltése sikertelen.",
       "chat_choose": "Válasszon egy csevegést a listából.",
-      "chat_missing": "A mentett csevegés nem érhető el. Frissítse a listát, vagy válasszon másik csevegést."
+      "chat_missing": "A mentett csevegés nem érhető el. Frissítse a listát, vagy válasszon másik csevegést.",
+      "auto_replay": "A hang szüneteltetése munka közben és a kész válasz felolvasása"
     }
   },
   "hy-AM": {
@@ -1556,7 +1579,8 @@
       "chat_empty": "Codex-ում անվանված զրույցներ չեն գտնվել:",
       "chat_error": "Չհաջողվեց բեռնել Codex զրույցների ցանկը:",
       "chat_choose": "Ընտրեք զրույց ցանկից:",
-      "chat_missing": "Պահպանված զրույցն անհասանելի է: Թարմացրեք ցանկը կամ ընտրեք այլ զրույց:"
+      "chat_missing": "Պահպանված զրույցն անհասանելի է: Թարմացրեք ցանկը կամ ընտրեք այլ զրույց:",
+      "auto_replay": "Դադարեցնել ձայնը աշխատանքի ընթացքում և բարձրաձայն կարդալ պատրաստի պատասխանը"
     }
   },
   "id-ID": {
@@ -1621,7 +1645,8 @@
       "chat_empty": "Tidak ada chat bernama yang ditemukan di Codex.",
       "chat_error": "Gagal memuat daftar chat Codex.",
       "chat_choose": "Pilih chat dari daftar.",
-      "chat_missing": "Chat yang disimpan tidak tersedia. Segarkan daftar atau pilih chat lain."
+      "chat_missing": "Chat yang disimpan tidak tersedia. Segarkan daftar atau pilih chat lain.",
+      "auto_replay": "Jeda suara saat Codex bekerja dan bacakan jawaban setelah siap"
     }
   },
   "is-IS": {
@@ -1686,7 +1711,8 @@
       "chat_empty": "Engin nefnd spjöll fundust í Codex.",
       "chat_error": "Ekki tókst að hlaða Codex-spjalllistanum.",
       "chat_choose": "Veldu spjall af listanum.",
-      "chat_missing": "Vistaða spjallið er ekki aðgengilegt. Endurnýjaðu listann eða veldu annað spjall."
+      "chat_missing": "Vistaða spjallið er ekki aðgengilegt. Endurnýjaðu listann eða veldu annað spjall.",
+      "auto_replay": "Gera hlé á tali á meðan unnið er og lesa svarið upp þegar það er tilbúið"
     }
   },
   "it-IT": {
@@ -1751,7 +1777,8 @@
       "chat_empty": "Nessuna chat con nome trovata in Codex.",
       "chat_error": "Impossibile caricare l'elenco delle chat di Codex.",
       "chat_choose": "Seleziona una chat dall'elenco.",
-      "chat_missing": "La chat salvata non è disponibile. Aggiorna l'elenco o seleziona un'altra chat."
+      "chat_missing": "La chat salvata non è disponibile. Aggiorna l'elenco o seleziona un'altra chat.",
+      "auto_replay": "Sospendi la voce durante il lavoro e leggi la risposta ad alta voce quando è pronta"
     }
   },
   "ja-JP": {
@@ -1816,7 +1843,8 @@
       "chat_empty": "Codex 内に名前付きチャットが見つかりません。",
       "chat_error": "Codex のチャット一覧を読み込めませんでした。",
       "chat_choose": "一覧からチャットを選択してください。",
-      "chat_missing": "保存されたチャットは利用できません。一覧を更新するか、別のチャットを選択してください。"
+      "chat_missing": "保存されたチャットは利用できません。一覧を更新するか、別のチャットを選択してください。",
+      "auto_replay": "作業中は音声を一時停止し、回答ができたら読み上げる"
     }
   },
   "ka-GE": {
@@ -1881,7 +1909,8 @@
       "chat_empty": "Codex-ში სახელდებული ჩატები ვერ მოიძებნა.",
       "chat_error": "Codex-ის ჩატების სიის ჩატვირთვა ვერ მოხერხდა.",
       "chat_choose": "აირჩიეთ ჩატი სიიდან.",
-      "chat_missing": "შენახული ჩატი მიუწვდომელია. განაახლეთ სია ან აირჩიეთ სხვა ჩატი."
+      "chat_missing": "შენახული ჩატი მიუწვდომელია. განაახლეთ სია ან აირჩიეთ სხვა ჩატი.",
+      "auto_replay": "მუშაობისას ხმის შეჩერება და მზა პასუხის ხმამაღლა წაკითხვა"
     }
   },
   "kk": {
@@ -1946,7 +1975,8 @@
       "chat_empty": "Codex ішінен атауы бар чаттар табылмады.",
       "chat_error": "Codex чаттар тізімін жүктеу мүмкін болмады.",
       "chat_choose": "Тізімнен чатты таңдаңыз.",
-      "chat_missing": "Сақталған чат қолжетімсіз. Тізімді жаңартыңыз немесе басқа чатты таңдаңыз."
+      "chat_missing": "Сақталған чат қолжетімсіз. Тізімді жаңартыңыз немесе басқа чатты таңдаңыз.",
+      "auto_replay": "Жұмыс кезінде дауысты кідіртіп, дайын жауапты дауыстап оқу"
     }
   },
   "kn-IN": {
@@ -2011,7 +2041,8 @@
       "chat_empty": "Codex ನಲ್ಲಿ ಹೆಸರಿಸಲಾದ ಯಾವುದೇ ಚಾಟ್‌ಗಳು ಕಂಡುಬಂದಿಲ್ಲ.",
       "chat_error": "Codex ಚಾಟ್ ಪಟ್ಟಿಯನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.",
       "chat_choose": "ಪಟ್ಟಿಯಿಂದ ಚಾಟ್ ಆಯ್ಕೆಮಾಡಿ.",
-      "chat_missing": "ಉಳಿಸಿದ ಚಾಟ್ ಲಭ್ಯವಿಲ್ಲ. ಪಟ್ಟಿಯನ್ನು ರಿಫ್ರೆಶ್ ಮಾಡಿ ಅಥವಾ ಇನ್ನೊಂದು ಚಾಟ್ ಆಯ್ಕೆಮಾಡಿ."
+      "chat_missing": "ಉಳಿಸಿದ ಚಾಟ್ ಲಭ್ಯವಿಲ್ಲ. ಪಟ್ಟಿಯನ್ನು ರಿಫ್ರೆಶ್ ಮಾಡಿ ಅಥವಾ ಇನ್ನೊಂದು ಚಾಟ್ ಆಯ್ಕೆಮಾಡಿ.",
+      "auto_replay": "ಕೆಲಸದ ವೇಳೆ ಧ್ವನಿಯನ್ನು ನಿಲ್ಲಿಸಿ ಮತ್ತು ಉತ್ತರ ಸಿದ್ಧವಾದಾಗ ಓದಿ ಕೇಳಿಸಿ"
     }
   },
   "ko-KR": {
@@ -2076,7 +2107,8 @@
       "chat_empty": "Codex에서 이름이 지정된 채팅을 찾을 수 없습니다.",
       "chat_error": "Codex 채팅 목록을 불러올 수 없습니다.",
       "chat_choose": "목록에서 채팅을 선택하세요.",
-      "chat_missing": "저장된 채팅을 사용할 수 없습니다. 목록을 새로고침하거나 다른 채팅을 선택하세요."
+      "chat_missing": "저장된 채팅을 사용할 수 없습니다. 목록을 새로고침하거나 다른 채팅을 선택하세요.",
+      "auto_replay": "작업 중 음성 대화를 일시 중지하고 답변이 준비되면 읽어 주기"
     }
   },
   "lt": {
@@ -2141,7 +2173,8 @@
       "chat_empty": "„Codex“ nerasta jokių įvardytų pokalbių.",
       "chat_error": "Nepavyko įkelti „Codex“ pokalbių sąrašo.",
       "chat_choose": "Pasirinkite pokalbį iš sąrašo.",
-      "chat_missing": "Išsaugotas pokalbis nepasiekiamas. Atnaujinkite sąrašą arba pasirinkite kitą pokalbį."
+      "chat_missing": "Išsaugotas pokalbis nepasiekiamas. Atnaujinkite sąrašą arba pasirinkite kitą pokalbį.",
+      "auto_replay": "Darbo metu pristabdyti pokalbį balsu ir perskaityti paruoštą atsakymą"
     }
   },
   "lv-LV": {
@@ -2206,7 +2239,8 @@
       "chat_empty": "Vietnē Codex netika atrasta neviena nosaukta tērzēšana.",
       "chat_error": "Neizdevās ielādēt Codex tērzēšanas sarakstu.",
       "chat_choose": "Sarakstā atlasiet tērzēšanu.",
-      "chat_missing": "Saglabātā tērzēšana nav pieejama. Atsvaidziniet sarakstu vai atlasiet citu tērzēšanu."
+      "chat_missing": "Saglabātā tērzēšana nav pieejama. Atsvaidziniet sarakstu vai atlasiet citu tērzēšanu.",
+      "auto_replay": "Darba laikā apturēt balss sarunu un nolasīt gatavo atbildi"
     }
   },
   "mk-MK": {
@@ -2271,7 +2305,8 @@
       "chat_empty": "Не се пронајдени именувани разговори во Codex.",
       "chat_error": "Не можеше да се вчита списокот со разговори на Codex.",
       "chat_choose": "Изберете разговор од списокот.",
-      "chat_missing": "Зачуваниот разговор е недостапен. Освежете го списокот или изберете друг разговор."
+      "chat_missing": "Зачуваниот разговор е недостапен. Освежете го списокот или изберете друг разговор.",
+      "auto_replay": "Паузирај го гласот за време на работата и прочитај го готовиот одговор"
     }
   },
   "ml": {
@@ -2336,7 +2371,8 @@
       "chat_empty": "Codex-ൽ പേരുള്ള ചാറ്റുകളൊന്നും കണ്ടെത്തിയില്ല.",
       "chat_error": "Codex ചാറ്റ് ലിസ്റ്റ് ലോഡ് ചെയ്യാനായില്ല.",
       "chat_choose": "ലിസ്റ്റിൽ നിന്ന് ഒരു ചാറ്റ് തിരഞ്ഞെടുക്കുക.",
-      "chat_missing": "സംരക്ഷിച്ച ചാറ്റ് ലഭ്യമല്ല. ലിസ്റ്റ് പുതുക്കുകയോ മറ്റൊരു ചാറ്റ് തിരഞ്ഞെടുക്കുകയോ ചെയ്യുക."
+      "chat_missing": "സംരക്ഷിച്ച ചാറ്റ് ലഭ്യമല്ല. ലിസ്റ്റ് പുതുക്കുകയോ മറ്റൊരു ചാറ്റ് തിരഞ്ഞെടുക്കുകയോ ചെയ്യുക.",
+      "auto_replay": "ജോലി ചെയ്യുമ്പോൾ ശബ്ദം നിർത്തി മറുപടി തയ്യാറാകുമ്പോൾ വായിച്ചു കേൾപ്പിക്കുക"
     }
   },
   "mn": {
@@ -2401,7 +2437,8 @@
       "chat_empty": "Codex-оос нэртэй чат олдсонгүй.",
       "chat_error": "Codex-ийн чатын жагсаалтыг ачаалж чадсангүй.",
       "chat_choose": "Жагсаалтаас чат сонгоно уу.",
-      "chat_missing": "Хадгалсан чат боломжгүй байна. Жагсаалтыг шинэчлэх эсвэл өөр чат сонгоно уу."
+      "chat_missing": "Хадгалсан чат боломжгүй байна. Жагсаалтыг шинэчлэх эсвэл өөр чат сонгоно уу.",
+      "auto_replay": "Ажиллах үед дууг түр зогсоож, хариу бэлэн болмогц унших"
     }
   },
   "mr-IN": {
@@ -2466,7 +2503,8 @@
       "chat_empty": "Codex मध्ये कोणतीही नाव असलेली चॅट आढळली नाही.",
       "chat_error": "Codex चॅट सूची लोड करता आली नाही.",
       "chat_choose": "सूचीमधून चॅट निवडा.",
-      "chat_missing": "सेव्ह केलेली चॅट उपलब्ध नाही. सूची रिफ्रेश करा किंवा दुसरी चॅट निवडा."
+      "chat_missing": "सेव्ह केलेली चॅट उपलब्ध नाही. सूची रिफ्रेश करा किंवा दुसरी चॅट निवडा.",
+      "auto_replay": "काम सुरू असताना आवाज थांबवा आणि उत्तर तयार झाल्यावर वाचून दाखवा"
     }
   },
   "ms-MY": {
@@ -2531,7 +2569,8 @@
       "chat_empty": "Tiada sembang bernama ditemui dalam Codex.",
       "chat_error": "Tidak dapat memuatkan senarai sembang Codex.",
       "chat_choose": "Pilih sembang daripada senarai.",
-      "chat_missing": "Sembang yang disimpan tidak tersedia. Segarkan senarai atau pilih sembang lain."
+      "chat_missing": "Sembang yang disimpan tidak tersedia. Segarkan senarai atau pilih sembang lain.",
+      "auto_replay": "Jeda suara semasa bekerja dan bacakan jawapan apabila sudah sedia"
     }
   },
   "my-MM": {
@@ -2596,7 +2635,8 @@
       "chat_empty": "Codex တွင် အမည်ပေးထားသော ချက်တင်များ မတွေ့ပါ။",
       "chat_error": "Codex ချက်တင်စာရင်းကို ဖွင့်၍မရပါ။",
       "chat_choose": "စာရင်းထဲမှ ချက်တင်တစ်ခုကို ရွေးပါ။",
-      "chat_missing": "သိမ်းဆည်းထားသော ချက်တင်ကို အသုံးပြု၍မရပါ။ စာရင်းကို ပြန်စတင်ပါ သို့မဟုတ် အခြားချက်တင်တစ်ခုကို ရွေးပါ။"
+      "chat_missing": "သိမ်းဆည်းထားသော ချက်တင်ကို အသုံးပြု၍မရပါ။ စာရင်းကို ပြန်စတင်ပါ သို့မဟုတ် အခြားချက်တင်တစ်ခုကို ရွေးပါ။",
+      "auto_replay": "အလုပ်လုပ်နေစဉ် အသံကို ခေတ္တရပ်ပြီး အဖြေအဆင်သင့်ဖြစ်လျှင် ဖတ်ပြပါ"
     }
   },
   "nb-NO": {
@@ -2661,7 +2701,8 @@
       "chat_empty": "Ingen navngitte chatter funnet i Codex.",
       "chat_error": "Kunne ikke laste inn Codex-chatlisten.",
       "chat_choose": "Velg en chat fra listen.",
-      "chat_missing": "Den lagrede chatten er utilgjengelig. Oppdater listen eller velg en annen chat."
+      "chat_missing": "Den lagrede chatten er utilgjengelig. Oppdater listen eller velg en annen chat.",
+      "auto_replay": "Sett tale på pause under arbeidet og les opp svaret når det er klart"
     }
   },
   "nl-NL": {
@@ -2726,7 +2767,8 @@
       "chat_empty": "Geen benoemde chats gevonden in Codex.",
       "chat_error": "Kon de Codex-chatlijst niet laden.",
       "chat_choose": "Selecteer een chat uit de lijst.",
-      "chat_missing": "De opgeslagen chat is niet beschikbaar. Vernieuw de lijst of selecteer een andere chat."
+      "chat_missing": "De opgeslagen chat is niet beschikbaar. Vernieuw de lijst of selecteer een andere chat.",
+      "auto_replay": "Pauzeer de spraak tijdens het werk en lees het antwoord voor zodra het klaar is"
     }
   },
   "pa": {
@@ -2791,7 +2833,8 @@
       "chat_empty": "Codex ਵਿੱਚ ਕੋਈ ਨਾਮ ਵਾਲੀ ਚੈਟ ਨਹੀਂ ਮਿਲੀ।",
       "chat_error": "Codex ਚੈਟ ਸੂਚੀ ਲੋਡ ਨਹੀਂ ਕੀਤੀ ਜਾ ਸਕੀ।",
       "chat_choose": "ਸੂਚੀ ਵਿੱਚੋਂ ਇੱਕ ਚੈਟ ਚੁਣੋ।",
-      "chat_missing": "ਸੰਭਾਲੀ ਗਈ ਚੈਟ ਉਪਲਬਧ ਨਹੀਂ ਹੈ। ਸੂਚੀ ਰਿਫ੍ਰੈਸ਼ ਕਰੋ ਜਾਂ ਕੋਈ ਹੋਰ ਚੈਟ ਚੁਣੋ।"
+      "chat_missing": "ਸੰਭਾਲੀ ਗਈ ਚੈਟ ਉਪਲਬਧ ਨਹੀਂ ਹੈ। ਸੂਚੀ ਰਿਫ੍ਰੈਸ਼ ਕਰੋ ਜਾਂ ਕੋਈ ਹੋਰ ਚੈਟ ਚੁਣੋ।",
+      "auto_replay": "ਕੰਮ ਦੌਰਾਨ ਆਵਾਜ਼ ਰੋਕੋ ਅਤੇ ਜਵਾਬ ਤਿਆਰ ਹੋਣ 'ਤੇ ਪੜ੍ਹ ਕੇ ਸੁਣਾਓ"
     }
   },
   "pl-PL": {
@@ -2856,7 +2899,8 @@
       "chat_empty": "Brak czatów Codexa z unikatową nazwą.",
       "chat_error": "Nie udało się pobrać listy czatów Codexa.",
       "chat_choose": "Wybierz czat z listy.",
-      "chat_missing": "Zapisany czat jest niedostępny. Odśwież listę lub wybierz inny."
+      "chat_missing": "Zapisany czat jest niedostępny. Odśwież listę lub wybierz inny.",
+      "auto_replay": "Wstrzymaj głos na czas pracy i przeczytaj gotową odpowiedź"
     }
   },
   "pt-BR": {
@@ -2921,7 +2965,8 @@
       "chat_empty": "Nenhum chat nomeado encontrado no Codex.",
       "chat_error": "Não foi possível carregar a lista de chats do Codex.",
       "chat_choose": "Selecione um chat da lista.",
-      "chat_missing": "O chat salvo não está disponível. Atualize a lista ou selecione outro chat."
+      "chat_missing": "O chat salvo não está disponível. Atualize a lista ou selecione outro chat.",
+      "auto_replay": "Pausar a voz durante o trabalho e ler a resposta em voz alta quando estiver pronta"
     }
   },
   "pt-PT": {
@@ -2986,7 +3031,8 @@
       "chat_empty": "Nenhum chat com nome encontrado no Codex.",
       "chat_error": "Não foi possível carregar a lista de chats do Codex.",
       "chat_choose": "Selecione um chat da lista.",
-      "chat_missing": "O chat guardado não está disponível. Atualize a lista ou selecione outro chat."
+      "chat_missing": "O chat guardado não está disponível. Atualize a lista ou selecione outro chat.",
+      "auto_replay": "Suspender a voz durante o trabalho e ler a resposta em voz alta quando estiver pronta"
     }
   },
   "ro-RO": {
@@ -3051,7 +3097,8 @@
       "chat_empty": "Nu s-au găsit chat-uri denumite în Codex.",
       "chat_error": "Nu s-a putut încărca lista de chat-uri Codex.",
       "chat_choose": "Selectează un chat din listă.",
-      "chat_missing": "Chat-ul salvat nu este disponibil. Reîmprospătează lista sau selectează alt chat."
+      "chat_missing": "Chat-ul salvat nu este disponibil. Reîmprospătează lista sau selectează alt chat.",
+      "auto_replay": "Întrerupe vocea în timpul lucrului și citește răspunsul când este gata"
     }
   },
   "ru-RU": {
@@ -3116,7 +3163,8 @@
       "chat_empty": "В Codex не найдены именованные чаты.",
       "chat_error": "Не удалось загрузить список чатов Codex.",
       "chat_choose": "Выберите чат из списка.",
-      "chat_missing": "Сохранённый чат недоступен. Обновите список или выберите другой чат."
+      "chat_missing": "Сохранённый чат недоступен. Обновите список или выберите другой чат.",
+      "auto_replay": "Приостановить голосовой чат на время работы и прочитать готовый ответ"
     }
   },
   "sk-SK": {
@@ -3181,7 +3229,8 @@
       "chat_empty": "V Codex neboli nájdené žiadne pomenované čety.",
       "chat_error": "Nepodarilo sa načítať zoznam četov Codex.",
       "chat_choose": "Vyberte čet zo zoznamu.",
-      "chat_missing": "Uložený čet nie je k dispozícii. Obnovte zoznam alebo vyberte iný čet."
+      "chat_missing": "Uložený čet nie je k dispozícii. Obnovte zoznam alebo vyberte iný čet.",
+      "auto_replay": "Počas práce pozastaviť hlas a prečítať hotovú odpoveď"
     }
   },
   "sl-SI": {
@@ -3246,7 +3295,8 @@
       "chat_empty": "V Codexu ni najdenih poimenovanih klepetov.",
       "chat_error": "Seznama klepetov Codex ni bilo mogoče naložiti.",
       "chat_choose": "Izberite klepet s seznama.",
-      "chat_missing": "Shranjeni klepet ni na voljo. Osvežite seznam ali izberite drug klepet."
+      "chat_missing": "Shranjeni klepet ni na voljo. Osvežite seznam ali izberite drug klepet.",
+      "auto_replay": "Med delom začasno ustavi govor in preberi pripravljen odgovor"
     }
   },
   "so-SO": {
@@ -3311,7 +3361,8 @@
       "chat_empty": "Codex lagama helin wada-sheekaysiyo magac leh.",
       "chat_error": "Lama soo geli karo liiska wada-sheekaysiga Codex.",
       "chat_choose": "Ka dooro wada-sheekaysi liiska.",
-      "chat_missing": "Wada-sheekaysiga la kaydiyay ma heli karo. Dib u cusboonaysii liiska ama dooro mid kale."
+      "chat_missing": "Wada-sheekaysiga la kaydiyay ma heli karo. Dib u cusboonaysii liiska ama dooro mid kale.",
+      "auto_replay": "Hakad geli codka inta shaqadu socoto oo akhri jawaabta marka ay diyaar tahay"
     }
   },
   "sq-AL": {
@@ -3376,7 +3427,8 @@
       "chat_empty": "Nuk u gjet asnjë bisedë me emër në Codex.",
       "chat_error": "Lista e bisedave të Codex nuk mund të ngarkohej.",
       "chat_choose": "Zgjidhni një bisedë nga lista.",
-      "chat_missing": "Biseda e ruajtur nuk është e disponueshme. Rifreskoni listën ose zgjidhni një bisedë tjetër."
+      "chat_missing": "Biseda e ruajtur nuk është e disponueshme. Rifreskoni listën ose zgjidhni një bisedë tjetër.",
+      "auto_replay": "Ndalo zërin gjatë punës dhe lexo përgjigjen kur të jetë gati"
     }
   },
   "sr-RS": {
@@ -3441,7 +3493,8 @@
       "chat_empty": "У Codex-у нису пронађена именована ћаскања.",
       "chat_error": "Учитавање листе Codex ћаскања није успело.",
       "chat_choose": "Изаберите ћаскање са листе.",
-      "chat_missing": "Сачувано ћаскање није доступно. Освежите листу или изаберите друго ћаскање."
+      "chat_missing": "Сачувано ћаскање није доступно. Освежите листу или изаберите друго ћаскање.",
+      "auto_replay": "Паузирај глас током рада и прочитај готов одговор"
     }
   },
   "sv-SE": {
@@ -3506,7 +3559,8 @@
       "chat_empty": "Inga namngivna chattar hittades i Codex.",
       "chat_error": "Det gick inte att läsa in Codex-chattlistan.",
       "chat_choose": "Välj en chatt från listan.",
-      "chat_missing": "Den sparade chatten är inte tillgänglig. Uppdatera listan eller välj en annan chatt."
+      "chat_missing": "Den sparade chatten är inte tillgänglig. Uppdatera listan eller välj en annan chatt.",
+      "auto_replay": "Pausa rösten under arbetet och läs upp svaret när det är klart"
     }
   },
   "sw-TZ": {
@@ -3571,7 +3625,8 @@
       "chat_empty": "Hakuna mazungumzo yenye majina yaliyopatikana kwenye Codex.",
       "chat_error": "Haikuweza kupakia orodha ya mazungumzo ya Codex.",
       "chat_choose": "Chagua gumzo kutoka kwenye orodha.",
-      "chat_missing": "Gumzo lililohifadhiwa halipatikani. Osha upya orodha au chagua gumzo lingine."
+      "chat_missing": "Gumzo lililohifadhiwa halipatikani. Osha upya orodha au chagua gumzo lingine.",
+      "auto_replay": "Sitisha sauti wakati wa kazi na usome jibu kwa sauti likiwa tayari"
     }
   },
   "ta-IN": {
@@ -3636,7 +3691,8 @@
       "chat_empty": "Codex இல் பெயரிடப்பட்ட அரட்டைகள் எதுவும் கிடைக்கவில்லை.",
       "chat_error": "Codex அரட்டைப் பட்டியலை ஏற்ற முடியவில்லை.",
       "chat_choose": "பட்டியலிலிருந்து ஒரு அரட்டையைத் தேர்ந்தெடுக்கவும்.",
-      "chat_missing": "சேமிக்கப்பட்ட அரட்டை கிடைக்கவில்லை. பட்டியலைப் புதுப்பிக்கவும் அல்லது வேறு அரட்டையைத் தேர்ந்தெடுக்கவும்."
+      "chat_missing": "சேமிக்கப்பட்ட அரட்டை கிடைக்கவில்லை. பட்டியலைப் புதுப்பிக்கவும் அல்லது வேறு அரட்டையைத் தேர்ந்தெடுக்கவும்.",
+      "auto_replay": "பணி நடைபெறும்போது குரலை இடைநிறுத்தி, பதில் தயாரானதும் வாசிக்கவும்"
     }
   },
   "te-IN": {
@@ -3701,7 +3757,8 @@
       "chat_empty": "Codex లో పేరున్న చాట్‌లేవీ కనుగొనబడలేదు.",
       "chat_error": "Codex చాట్ జాబితాను లోడ్ చేయడం సాధ్యపడలేదు.",
       "chat_choose": "జాబితా నుండి చాట్‌ను ఎంచుకోండి.",
-      "chat_missing": "సేవ్ చేసిన చాట్ అందుబాటులో లేదు. జాబితాను రిఫ్రెష్ చేయండి లేదా మరొక చాట్‌ను ఎంచుకోండి."
+      "chat_missing": "సేవ్ చేసిన చాట్ అందుబాటులో లేదు. జాబితాను రిఫ్రెష్ చేయండి లేదా మరొక చాట్‌ను ఎంచుకోండి.",
+      "auto_replay": "పని జరుగుతున్నప్పుడు వాయిస్‌ను ఆపి, సమాధానం సిద్ధమైనప్పుడు చదివి వినిపించండి"
     }
   },
   "th-TH": {
@@ -3766,7 +3823,8 @@
       "chat_empty": "ไม่พบแชทที่มีชื่อใน Codex",
       "chat_error": "ไม่สามารถโหลดรายการแชทของ Codex ได้",
       "chat_choose": "เลือกแชทจากรายการ",
-      "chat_missing": "แชทที่บันทึกไว้��ม่พร้อมใช้งาน รีเฟรชรายการหรือเลือกแชทอื่น"
+      "chat_missing": "แชทที่บันทึกไว้��ม่พร้อมใช้งาน รีเฟรชรายการหรือเลือกแชทอื่น",
+      "auto_replay": "หยุดเสียงระหว่างทำงาน แล้วอ่านคำตอบออกเสียงเมื่อพร้อม"
     }
   },
   "tl": {
@@ -3831,7 +3889,8 @@
       "chat_empty": "Walang nahanap na may pangalang chat sa Codex.",
       "chat_error": "Hindi ma-load ang listahan ng chat sa Codex.",
       "chat_choose": "Pumili ng chat mula sa listahan.",
-      "chat_missing": "Hindi available ang naka-save na chat. I-refresh ang listahan o pumili ng ibang chat."
+      "chat_missing": "Hindi available ang naka-save na chat. I-refresh ang listahan o pumili ng ibang chat.",
+      "auto_replay": "I-pause ang boses habang gumagawa ang Codex at basahin nang malakas ang sagot kapag handa na"
     }
   },
   "tr-TR": {
@@ -3896,7 +3955,8 @@
       "chat_empty": "Codex içinde adlandırılmış sohbet bulunamadı.",
       "chat_error": "Codex sohbet listesi yüklenemedi.",
       "chat_choose": "Listeden bir sohbet seçin.",
-      "chat_missing": "Kaydedilen sohbet kullanılamıyor. Listeyi yenileyin veya başka bir sohbet seçin."
+      "chat_missing": "Kaydedilen sohbet kullanılamıyor. Listeyi yenileyin veya başka bir sohbet seçin.",
+      "auto_replay": "Çalışma sırasında sesi duraklat ve yanıt hazır olduğunda sesli oku"
     }
   },
   "uk-UA": {
@@ -3961,7 +4021,8 @@
       "chat_empty": "У Codex не знайдено іменованих чатів.",
       "chat_error": "Не вдалося завантажити список чатів Codex.",
       "chat_choose": "Виберіть чат зі списку.",
-      "chat_missing": "Збережений чат недоступний. Оновіть список або виберіть інший чат."
+      "chat_missing": "Збережений чат недоступний. Оновіть список або виберіть інший чат.",
+      "auto_replay": "Призупинити голосовий чат на час роботи й зачитати готову відповідь"
     }
   },
   "ur": {
@@ -4026,7 +4087,8 @@
       "chat_empty": "Codex میں کوئی نام والی چیٹ نہیں ملی۔",
       "chat_error": "Codex چیٹ کی فہرست لوڈ نہیں ہو سکی۔",
       "chat_choose": "فہرست سے چیٹ منتخب کریں۔",
-      "chat_missing": "محفوظ شدہ چیٹ دستیاب نہیں ہے۔ فہرست تازہ کریں یا کوئی اور چیٹ منتخب کریں۔"
+      "chat_missing": "محفوظ شدہ چیٹ دستیاب نہیں ہے۔ فہرست تازہ کریں یا کوئی اور چیٹ منتخب کریں۔",
+      "auto_replay": "کام کے دوران صوتی گفتگو روکیں اور جواب تیار ہونے پر پڑھ کر سنائیں"
     }
   },
   "vi-VN": {
@@ -4091,7 +4153,8 @@
       "chat_empty": "Không tìm thấy cuộc trò chuyện nào có tên trong Codex.",
       "chat_error": "Không thể tải danh sách cuộc trò chuyện của Codex.",
       "chat_choose": "Chọn một cuộc trò chuyện từ danh sách.",
-      "chat_missing": "Cuộc trò chuyện đã lưu không khả dụng. Hãy làm mới danh sách hoặc chọn cuộc trò chuyện khác."
+      "chat_missing": "Cuộc trò chuyện đã lưu không khả dụng. Hãy làm mới danh sách hoặc chọn cuộc trò chuyện khác.",
+      "auto_replay": "Tạm dừng giọng nói khi làm việc và đọc câu trả lời khi đã sẵn sàng"
     }
   },
   "zh-CN": {
@@ -4156,7 +4219,8 @@
       "chat_empty": "在 Codex 中未找到已命名的聊天。",
       "chat_error": "无法加载 Codex 聊天列表。",
       "chat_choose": "从列表中选择聊天。",
-      "chat_missing": "保存的聊天不可用。请刷新列表或选择其他聊天。"
+      "chat_missing": "保存的聊天不可用。请刷新列表或选择其他聊天。",
+      "auto_replay": "工作时暂停语音，完成后朗读回答"
     }
   },
   "zh-HK": {
@@ -4221,7 +4285,8 @@
       "chat_empty": "在 Codex 中找不到已命名的聊天。",
       "chat_error": "無法載入 Codex 聊天清單。",
       "chat_choose": "從清單中選取聊天。",
-      "chat_missing": "已儲存的聊天無法使用。請重新整理清單或選取其他聊天。"
+      "chat_missing": "已儲存的聊天無法使用。請重新整理清單或選取其他聊天。",
+      "auto_replay": "工作時暫停語音，完成後朗讀回覆"
     }
   },
   "zh-TW": {
@@ -4286,7 +4351,8 @@
       "chat_empty": "在 Codex 中找不到具名的聊天。",
       "chat_error": "無法載入 Codex 聊天清單。",
       "chat_choose": "從清單中選取聊天。",
-      "chat_missing": "已儲存的聊天無法使用。請重新整理清單或選取其他聊天。"
+      "chat_missing": "已儲存的聊天無法使用。請重新整理清單或選取其他聊天。",
+      "auto_replay": "工作時暫停語音，完成後朗讀回覆"
     }
   }
 }

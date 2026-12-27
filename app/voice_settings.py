@@ -11,7 +11,6 @@ from chimes import DEFAULT_SOUNDS, TONES
 from codex_chats import chat_uuid
 from localization import AUTO, CATALOG, POLISH, SPEECH_LOCALES, strings, windows_locale
 
-
 ROOT = Path(__file__).resolve().parent
 LEGACY_PHRASES = ROOT / "Frazy startowe.txt"
 DATA_ROOT = Path(os.environ.get("LOCALAPPDATA", ROOT))
@@ -91,14 +90,15 @@ def validate_phrases(starts, stops, ui_locale=POLISH, speech_language="pl", soun
     if sounds is None:
         sounds = {}
     if not isinstance(sounds, dict) or any(
-        event not in DEFAULT_SOUNDS or tone not in TONES for event, tone in sounds.items()
+        event not in DEFAULT_SOUNDS or not isinstance(tone, str) or tone not in TONES
+        for event, tone in sounds.items()
     ):
         raise ValueError("Unsupported sound setting.")
     if layout not in LAYOUTS:
         raise ValueError("Unsupported settings layout.")
     if chat_id is not None:
         chat_id = chat_uuid(chat_id)
-    if not isinstance(auto_replay, bool):
+    if auto_replay is not True and auto_replay is not False:
         raise ValueError("Unsupported automatic replay setting.")
     return VoicePhrases(tuple(starts.values()), tuple(stops.values()), ui_locale, speech_language,
                         DEFAULT_SOUNDS | sounds, layout, chat_id, auto_replay)
@@ -129,7 +129,7 @@ def load_phrases():
             return default_phrases()
         return validate_phrases(starts, DEFAULT_STOP)
     data = json.loads(contents)
-    if not isinstance(data, dict):
+    if not isinstance(data, dict) or not data:
         raise ValueError("Plik fraz musi zawierać ustawienia startu i zakończenia.")
     return validate_phrases(data.get("starts"), data.get("stops", data.get("stop")),
                             data.get("ui_locale", POLISH), data.get("speech_language", "pl"),

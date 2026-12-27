@@ -2,17 +2,28 @@
 Unicode true
 RequestExecutionLevel user
 Name "Codex Voice Control"
+!define RELEASE_VERSION "0.1.0-beta.4"
+VIProductVersion 0.1.0.4
+VIAddVersionKey /LANG=0 "ProductName" "Codex Voice Control"
+VIAddVersionKey /LANG=0 "CompanyName" "AlphaStudioDE"
+VIAddVersionKey /LANG=0 "FileDescription" "Codex Voice Control Setup"
+VIAddVersionKey /LANG=0 "FileVersion" "0.1.0.4"
+VIAddVersionKey /LANG=0 "ProductVersion" "${RELEASE_VERSION}"
+VIAddVersionKey /LANG=0 "LegalCopyright" "Copyright (c) 2026 AlphaStudioDE"
 OutFile "${OUTFILE}"
 InstallDir "$LOCALAPPDATA\Programs\Codex Voice Control"
 InstallDirRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\FridayVoice" "InstallLocation"
 SetCompressor zlib
 ShowInstDetails show
 Var LegacyUpgrade
+Var RestoreListener
 
 !include "MUI2.nsh"
 !include "x64.nsh"
 !include "LogicLib.nsh"
 
+!define MUI_ICON "${APPICON}"
+!define MUI_UNICON "${APPICON}"
 !define MUI_FINISHPAGE_RUN
 !define MUI_FINISHPAGE_RUN_FUNCTION LaunchFriday
 
@@ -119,7 +130,13 @@ Section "Codex Voice Control"
     SetErrorLevel 1
     Abort "Choose a directory outside the application source tree."
 check_existing:
+    StrCpy $RestoreListener ""
     IfFileExists "$INSTDIR\Uninstall.exe" 0 install_files
+    System::Call 'kernel32::OpenMutexW(i 0x100000, i 0, w "Local\FridayVoiceListener") p.r0'
+    ${If} $0 != 0
+        StrCpy $RestoreListener "--resume"
+        System::Call 'kernel32::CloseHandle(p r0)'
+    ${EndIf}
     IfFileExists "$INSTDIR\app\Cvc.exe" 0 stop_legacy
     nsExec::ExecToLog '"$INSTDIR\app\Cvc.exe" setup stop'
     Goto verify_stop
@@ -139,13 +156,23 @@ install_files:
     File /r "${NOTICES}\*"
     SetOutPath "$INSTDIR"
     File /oname=README.md "${APPREADME}"
+    !ifdef APPDOCS
+        !if /FileExists "${APPDOCS}\README.pl.md"
+            File "${APPDOCS}\README.pl.md"
+            File "${APPDOCS}\THIRD_PARTY_NOTICES.md"
+            File "${APPDOCS}\LICENSE"
+            File "${APPDOCS}\BUILD.md"
+            SetOutPath "$INSTDIR\assets"
+            File "${APPDOCS}\assets\*.png"
+        !endif
+    !endif
     SetOutPath "$INSTDIR\.models\whisper-base"
     File "${APPMODEL}\config.json"
     File "${APPMODEL}\model.bin"
     File "${APPMODEL}\tokenizer.json"
     File "${APPMODEL}\vocabulary.txt"
     SetOutPath "$INSTDIR"
-    nsExec::ExecToLog '"$INSTDIR\app\Cvc.exe" setup install "$SMPROGRAMS"'
+    nsExec::ExecToLog '"$INSTDIR\app\Cvc.exe" setup install "$SMPROGRAMS" $RestoreListener'
     Pop $0
     StrCmp $0 "0" register
     SetErrorLevel 1
@@ -159,6 +186,7 @@ write_registration:
     CreateShortcut "$SMSTARTUP\Codex Voice Control.lnk" "$INSTDIR\app\Cvc.exe" "panel" "$INSTDIR\.runtime\tray.ico"
     WriteUninstaller "$INSTDIR\Uninstall.exe"
     WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\FridayVoice" "DisplayName" "Codex Voice Control"
+    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\FridayVoice" "DisplayVersion" "${RELEASE_VERSION}"
     WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\FridayVoice" "InstallLocation" "$INSTDIR"
     WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\FridayVoice" "UninstallString" '"$INSTDIR\Uninstall.exe"'
     WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\FridayVoice" "DisplayIcon" "$INSTDIR\.runtime\tray.ico"
@@ -193,6 +221,16 @@ remove_files:
     Delete "$INSTDIR\Codex Voice Control.lnk"
     Delete "$INSTDIR\Uninstall.exe"
     Delete "$INSTDIR\README.md"
+    Delete "$INSTDIR\README.pl.md"
+    Delete "$INSTDIR\THIRD_PARTY_NOTICES.md"
+    Delete "$INSTDIR\LICENSE"
+    Delete "$INSTDIR\BUILD.md"
+    Delete "$INSTDIR\assets\settings-en.png"
+    Delete "$INSTDIR\assets\settings-pl.png"
+    Delete "$INSTDIR\assets\compact-pl.png"
+    Delete "$INSTDIR\assets\sidebar-pl.png"
+    Delete "$INSTDIR\assets\voice-wave.png"
+    RMDir "$INSTDIR\assets"
     SetOutPath "$TEMP"
     RMDir /r "$INSTDIR\app"
     RMDir /r "$INSTDIR\.venv"

@@ -12,9 +12,8 @@ import uiautomation as ui
 import win32con
 import win32gui
 import win32process
-from mcp.server.fastmcp import Image
+from mcp.server.mcpserver import Image
 from PIL import ImageGrab
-
 
 BROWSERS = {
     "brave.exe": "Brave",
@@ -60,6 +59,8 @@ def browser_name(handle):
         return None
     try:
         _, pid = win32process.GetWindowThreadProcessId(handle)
+        if pid <= 0:
+            return None
         return BROWSERS.get(psutil.Process(pid).name().casefold())
     except (OSError, psutil.Error, pywintypes.error):
         return None

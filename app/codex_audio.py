@@ -5,14 +5,13 @@ from _ctypes import COMError
 import comtypes
 import psutil
 from pycaw.pycaw import (
-    AudioUtilities,
     DEVICE_STATE,
+    AudioUtilities,
     EDataFlow,
     IAudioMeterInformation,
     IAudioSessionControl2,
     IAudioSessionManager2,
 )
-
 
 CODEX_PROCESSES = {"chatgpt.exe", "codex.exe"}
 
@@ -35,7 +34,7 @@ def codex_meters(flow=EDataFlow.eRender.value):
             try:
                 session = sessions.GetSession(index)
                 pid = session.QueryInterface(IAudioSessionControl2).GetProcessId()
-                if pid and psutil.Process(pid).name().casefold() in CODEX_PROCESSES:
+                if pid > 0 and psutil.Process(pid).name().casefold() in CODEX_PROCESSES:
                     if flow == EDataFlow.eCapture.value and session.GetState() != 1:
                         continue
                     meters.append(session.QueryInterface(IAudioMeterInformation))

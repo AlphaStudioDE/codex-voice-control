@@ -4,6 +4,7 @@ import pywintypes
 import win32api
 import win32con
 import win32gui
+
 from branding import APP_NAME, TRAY_CLASS_PREFIX
 
 

@@ -11,6 +11,7 @@ from uuid import UUID
 
 import psutil
 
+from branding import VERSION
 from localization import normalize_control_name
 
 
@@ -21,7 +22,7 @@ class ChatAccessError(RuntimeError):
 def codex_cli():
     for process in psutil.process_iter(("name", "exe")):
         name, executable = process.info["name"], process.info["exe"]
-        if not executable or not name or name.casefold() != "chatgpt.exe":
+        if not executable or not name or name.casefold() not in {"chatgpt.exe", "codex.exe"}:
             continue
         app = Path(executable).parent
         candidate = app / "resources" / "codex.exe"
@@ -51,7 +52,7 @@ def codex_cli():
 
 
 def chat_uuid(value):
-    if not isinstance(value, str):
+    if not isinstance(value, str) or len(value) != 36:
         raise ValueError("Invalid Codex chat identifier.")
     canonical = str(UUID(value))
     if canonical != value.lower():
@@ -66,7 +67,6 @@ def chat_link(chat_id):
 def list_chats():
     """Read named local conversations through the Codex App Server."""
     responses = queue.Queue()
-    deadline = time.monotonic() + 10
     try:
         process = subprocess.Popen(
             [codex_cli(), "app-server", "-c", "mcp_servers={}"],
@@ -89,6 +89,7 @@ def list_chats():
 
     reader = threading.Thread(target=read_responses, name="codex-chat-list", daemon=True)
     reader.start()
+    deadline = time.monotonic() + 20
 
     def send(method, params=None, request_id=None):
         request = {"method": method}
@@ -100,17 +101,22 @@ def list_chats():
         process.stdin.flush()
         if request_id is None:
             return None
-        try:
-            reply = responses.get(timeout=max(0, deadline - time.monotonic()))
-        except queue.Empty as exc:
-            raise ChatAccessError("Codex nie zwrócił listy czatów w wyznaczonym czasie.") from exc
-        if reply is None or reply.get("id") != request_id or not isinstance(reply.get("result"), dict):
-            raise ChatAccessError("Codex nie udostępnił listy czatów.")
-        return reply["result"]
+        while time.monotonic() < deadline:
+            try:
+                reply = responses.get(timeout=max(0, deadline - time.monotonic()))
+            except queue.Empty:
+                break
+            if reply is None:
+                raise ChatAccessError("Codex zakończył połączenie przed odczytem czatów.")
+            if reply.get("id") == request_id and "method" not in reply:
+                if not isinstance(reply.get("result"), dict):
+                    raise ChatAccessError("Codex nie udostępnił listy czatów.")
+                return reply["result"]
+        raise ChatAccessError("Codex nie zwrócił listy czatów w wyznaczonym czasie.")
 
     try:
         send("initialize", {"clientInfo": {
-            "name": "codex_voice_control", "title": "Codex Voice Control", "version": "0.1.0",
+            "name": "codex_voice_control", "title": "Codex Voice Control", "version": VERSION,
         }}, 0)
         send("initialized")
         rows, cursors = {}, set()

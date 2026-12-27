@@ -6,36 +6,27 @@ import sys
 import time
 import wave
 from _ctypes import COMError
-from uuid import uuid4
 from collections import deque
 from contextlib import ExitStack
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
-
-from branding import APP_NAME, INSTALL_ROOT as HERE
-
-
-def enable_background_log():
-    log = HERE / ".runtime" / "listener.log"
-    log.parent.mkdir(parents=True, exist_ok=True)
-    if log.is_file() and log.stat().st_size > 1_000_000:
-        log.replace(log.with_suffix(".previous.log"))
-    sys.stdout = sys.stderr = log.open("a", encoding="utf-8", buffering=1)
-    print(f"\nUruchomienie nasłuchu: {time.strftime('%Y-%m-%d %H:%M:%S')}", flush=True)
+from uuid import uuid4
 
 import numpy as np
 import sounddevice as sd
 import soxr
 from faster_whisper import WhisperModel
 from faster_whisper.utils import download_model
+
+from branding import APP_NAME, VERSION
+from branding import INSTALL_ROOT as HERE
 from chimes import play_chime
 from codex_audio import CodexAudioMeter, ReplyPlayback
 from codex_chats import ChatAccessError, chat_link, list_chats
 from localization import AUTO, normalize_control_name, voice_control_labels
+from voice_replay import REPLAY_REQUESTS, AutomaticReplay
 from voice_settings import DEFAULT_STOP, load_phrases, phrase_revision, phrase_words
-from voice_replay import AutomaticReplay, REPLAY_REQUESTS
-
 
 MODEL = HERE / ".models" / "whisper-base"
 INBOX = HERE / ".runtime" / "notifications"
@@ -57,6 +48,39 @@ MICROPHONE_BUTTONS = {
 }
 COMPOSER_NAMES = {"Pracuj z Codex", "Work with Codex"}
 SEND_BUTTONS = {"Wyślij", "Wyślij wiadomość", "Send", "Send message"}
+
+
+class ListenerLog:
+    """Timestamp complete print / traceback lines and bound unattended logs."""
+
+    encoding = "utf-8"
+
+    def __init__(self, path):
+        import logging
+        from logging.handlers import RotatingFileHandler
+
+        path.parent.mkdir(parents=True, exist_ok=True)
+        logging.raiseExceptions = False  # avoid recursive traceback on a full log drive
+        self.logger = logging.getLogger("cvc.listener")
+        self.logger.setLevel(logging.INFO)
+        self.logger.propagate = False
+        handler = RotatingFileHandler(path, maxBytes=1_000_000, backupCount=1, encoding=self.encoding)
+        handler.setFormatter(logging.Formatter("%(asctime)s | %(message)s", "%Y-%m-%d %H:%M:%S"))
+        self.logger.addHandler(handler)
+
+    def write(self, text):
+        if text.strip():
+            self.logger.info(text.rstrip())
+        return len(text)
+
+    def flush(self):
+        for handler in self.logger.handlers:
+            handler.flush()
+
+
+def enable_background_log():
+    sys.stdout = sys.stderr = ListenerLog(HERE / ".runtime" / "listener.log")
+    print("Uruchomienie nasłuchu.", flush=True)
 
 
 class CloseResult(Enum):
@@ -95,10 +119,14 @@ def take_notification():
 
 
 def run_mcp():
-    from mcp.server.fastmcp import FastMCP
+    from functools import wraps
+
+    from mcp.server.mcpserver import MCPServer
+    from mcp.server.mcpserver.exceptions import ToolError
+
     import desktop_tools
 
-    server = FastMCP(
+    server = MCPServer(
         APP_NAME,
         instructions="Wykonuj akcje Windows zgodnie z poleceniem użytkownika. "
                      "Zrzut ekranu rób na jego wyraźne żądanie. "
@@ -106,7 +134,22 @@ def run_mcp():
                      "notify_answer_ready tuż przed przekazaniem gotowego wyniku.",
     )
 
+    def checked(action):
+        @wraps(action)
+        def invoke(*args, **kwargs):
+            try:
+                # MCP dispatches synchronous tools on a worker. UI Automation
+                # needs a balanced COM initialization on that same thread.
+                if action in (desktop_tools.browser_type, desktop_tools.browser_click):
+                    with desktop_tools.ui.UIAutomationInitializerInThread():
+                        return action(*args, **kwargs)
+                return action(*args, **kwargs)
+            except (ValueError, RuntimeError) as exc:
+                raise ToolError(str(exc)) from exc
+        return invoke
+
     @server.tool()
+    @checked
     def notify_answer_ready(summary: str) -> str:
         """Wyślij do działającego lokalnie Codex Voice Control sygnał o gotowym wyniku."""
         notify_ready(summary)
@@ -122,7 +165,7 @@ def run_mcp():
         desktop_tools.browser_youtube,
         desktop_tools.capture_screen,
     ):
-        server.add_tool(action)
+        server.add_tool(checked(action))
 
     server.run(transport="stdio")
 
@@ -143,14 +186,41 @@ def recognize(model, audio, start_phrases, stop_phrases=(DEFAULT_STOP,), languag
         return None, ""
     if isinstance(stop_phrases, str):
         stop_phrases = (stop_phrases,)
-    segments, info = model.transcribe(
-        audio, language=None if language == AUTO else language, beam_size=2, temperature=0,
-        condition_on_previous_text=False, hotwords=" ".join((*start_phrases, *stop_phrases)),
-        no_speech_threshold=0.45, log_prob_threshold=-0.8,
-    )
-    text = " ".join(s.text.strip() for s in segments if s.no_speech_prob < 0.55)
-    match_language = "zh" if language == AUTO and info.language == "zh" else language
-    return command_for(text, start_phrases, stop_phrases, match_language), text
+
+    def decode(hotwords):
+        segments, info = model.transcribe(
+            audio, language=None if language == AUTO else language, beam_size=2, temperature=0,
+            condition_on_previous_text=False, hotwords=hotwords,
+            no_speech_threshold=0.45, log_prob_threshold=-0.8,
+        )
+        segments = list(segments)
+        text = " ".join(s.text.strip() for s in segments if s.no_speech_prob < 0.55)
+        locale = "zh" if language == AUTO and info.language == "zh" else language
+        return segments, text, locale
+
+    segments, text, match_language = decode(" ".join((*start_phrases, *stop_phrases)))
+    command = command_for(text, start_phrases, stop_phrases, match_language)
+    if command is None:
+        # With quiet audio the decoder can loop over its own hotwords. A
+        # loop is never a command. Retry once without hints and require a
+        # complete, independently confirmed match for the same wake phrase.
+        words = phrase_words(text, match_language)
+        for phrase in start_phrases:
+            wake = phrase_words(phrase, match_language)
+            if wake and len(words) >= 4 * len(wake) and words[:2 * len(wake)] == wake * 2:
+                segments, text, locale = decode(None)
+                if phrase_words(text, locale) == wake:
+                    command = "start"
+                break
+    if command == "start":
+        # A prompted decoder can complete a wake phrase on noise. Never start
+        # on a partial match left behind by filtering uncertain segments.
+        if any(s.no_speech_prob > 0.30 or s.avg_logprob < -0.70 for s in segments):
+            return None, text
+        from faster_whisper.vad import VadOptions, get_speech_timestamps
+        if not get_speech_timestamps(audio, VadOptions(threshold=0.35, min_speech_duration_ms=120)):
+            return None, text
+    return command, text
 
 
 def read_wave(path):
@@ -167,6 +237,7 @@ class Utterances:
     def __init__(self, rate):
         self.resampler = soxr.ResampleStream(rate, RATE, 1, dtype="int16")
         self.background = MIN_RMS / ABOVE_BACKGROUND
+        self.initial_levels = []
         self.pending = bytearray()
         self.leading = deque(maxlen=9)
         self.frames = []
@@ -182,6 +253,17 @@ class Utterances:
             del self.pending[:FRAME_BYTES]
             samples = np.frombuffer(frame, dtype=np.int16).astype(np.float32) / 32768
             rms = float(np.sqrt(np.mean(samples * samples)))
+            # At startup a steady fan can exceed the initial floor indefinitely.
+            # Keep the pre-roll. A click at startup can straddle two frames.
+            # Only adopt a floor if the six quieter frames agree within ~3 dB.
+            if self.initial_levels is not None:
+                self.initial_levels.append(rms)
+                if len(self.initial_levels) == 8:
+                    baseline = sorted(self.initial_levels)[:6]
+                    if baseline[0] >= MIN_RMS and baseline[-1] <= 1.4 * baseline[0]:
+                        self.background = sum(baseline) / len(baseline)
+                        self.frames.clear()
+                    self.initial_levels = None
             voiced = rms >= max(MIN_RMS, self.background * ABOVE_BACKGROUND)
             if not voiced or self.discard:
                 self.background = 0.97 * self.background + 0.03 * rms
@@ -223,8 +305,11 @@ class Microphone:
 
     def reset(self):
         background = self.detector.background
+        calibrated = self.detector.initial_levels is None
         self.detector = Utterances(self.rate)
         self.detector.background = background
+        if calibrated:
+            self.detector.initial_levels = None
 
 
 def open_microphones(stack, selected, blocks):
@@ -249,14 +334,18 @@ def open_microphones(stack, selected, blocks):
     for index in candidates:
         if index == fallback and microphones:
             continue
-        info = sd.query_devices(index, "input")
+        try:
+            info = sd.query_devices(index, "input")
+        except (sd.PortAudioError, ValueError):
+            print(f"Wejście {index} jest już niedostępne.", flush=True)
+            continue
         rate = int(info["default_samplerate"])
         channels = min(2, int(info["max_input_channels"]))
         settings = sd.WasapiSettings(auto_convert=True) if info["hostapi"] == wasapi else None
 
         def receive(data, frames, timing, status, device_index=index):
             try:
-                blocks.put_nowait((device_index, bytes(data)))
+                blocks.put_nowait((device_index, bytes(data), time.monotonic()))
             except queue.Full:
                 pass
 
@@ -276,8 +365,8 @@ def open_microphones(stack, selected, blocks):
 
 class Desktop:
     def __init__(self):
-        import uiautomation as ui
         import psutil
+        import uiautomation as ui
         import win32gui
         import win32process
         from pywintypes import error as window_error
@@ -317,6 +406,8 @@ class Desktop:
             return None
         try:
             _, pid = self.win32process.GetWindowThreadProcessId(handle)
+            if pid <= 0:
+                return None
             if self.psutil.Process(pid).name().casefold() not in {"chatgpt.exe", "codex.exe"}:
                 return None
             window = self.ui.ControlFromHandle(handle)
@@ -364,7 +455,7 @@ class Desktop:
         except self.window_error:
             self.window = None
             return False
-        if self.window_pid is not None and self.window_pid != pid:
+        if pid <= 0 or (self.window_pid is not None and self.window_pid != pid):
             self.window = None
             return False
         self.window_pid = pid
@@ -377,7 +468,7 @@ class Desktop:
             return True
         try:
             _, pid = self.win32process.GetWindowThreadProcessId(self.window_handle)
-            return pid != self.window_pid
+            return pid <= 0 or pid != self.window_pid
         except self.window_error:
             return True
 
@@ -424,10 +515,10 @@ class Desktop:
             pass
         return False
 
-    def open_fixed_chat(self, chat_id):
+    def open_fixed_chat(self, chat_id, expected_title=None):
         try:
             title = dict(list_chats()).get(chat_id)
-            if title is None:
+            if title is None or (expected_title is not None and title != expected_title):
                 print("Wybrany czat jest niedostępny lub nie ma unikatowej nazwy.", flush=True)
                 return None
             os.startfile(chat_link(chat_id))
@@ -442,10 +533,10 @@ class Desktop:
         print("Codex nie potwierdził otwarcia wybranego czatu.", flush=True)
         return None
 
-    def open_call(self, chat_id=None):
+    def open_call(self, chat_id=None, *, expected_title=None):
         title = None
         if chat_id:
-            title = self.open_fixed_chat(chat_id)
+            title = self.open_fixed_chat(chat_id, expected_title)
             if title is None:
                 return False
         elif not self.select_call_window(restore=True):
@@ -455,10 +546,12 @@ class Desktop:
             print("W wybranym oknie otwórz istniejący czat z przyciskiem rozmowy głosowej.",
                   flush=True)
             return False
-        deadline = time.monotonic() + 20
+        deadline = time.monotonic() + 10
         while time.monotonic() < deadline:
             if self.controls(END_BUTTONS):
-                return True
+                return expected_title is None
+            if self.controls(CANCEL_BUTTONS | ENDING_BUTTONS):
+                return False
             button = self.wait_for(START_BUTTONS, timeout=2)
             if button:
                 if title:
@@ -470,10 +563,10 @@ class Desktop:
                 try:
                     button.GetInvokePattern().Invoke()
                 except (COMError, OSError, LookupError):
+                    # The target can disappear *after* accepting an Invoke.
+                    # Retrying could reopen a call the user just closed.
                     pass
-                else:
-                    if self.wait_for(END_BUTTONS, timeout=8):
-                        return True
+                return bool(self.wait_for(END_BUTTONS, timeout=10))
             if not self.refresh_window() or (title and not self.bind_chat_document(title)):
                 break
             time.sleep(0.3)
@@ -533,14 +626,16 @@ class Desktop:
             return False
         try:
             button.GetInvokePattern().Invoke()
-            return True
+            # Confirm disconnection before arming any automatic return.
+            return bool(self.wait_for(START_BUTTONS, timeout=8, require_enabled=False))
         except (COMError, LookupError, OSError):
             return False
 
     def request_replay(self, title):
         if not (self.refresh_window() and self.bind_chat_document(title) and self.controls(END_BUTTONS)):
             return False
-        language = "pl" if self.controls({"Zatrzymaj czat głosowy"}, names_only=True) else "en"
+        language = "pl" if self.controls({"Zatrzymaj czat głosowy", "Zakończ czat głosowy"},
+                                         names_only=True) else "en"
         return self.send_voice_prompt(title, REPLAY_REQUESTS[language])
 
     def voice_composer(self):
@@ -572,13 +667,13 @@ class Desktop:
                 if not self.refresh_window() or not self.bind_chat_document(title):
                     return False
                 edit = self.voice_composer()
-                if edit is not None and (current := edit.GetValuePattern()) is not None:
-                    if normalize_control_name(current.Value) == expected:
-                        buttons = [b for b in self.controls(SEND_BUTTONS) if "composer" in b.ClassName]
-                        if len(buttons) == 1 and self.controls(END_BUTTONS | MICROPHONE_BUTTONS):
-                            buttons[0].GetInvokePattern().Invoke()
-                            sent = True
-                            return True
+                if (edit is not None and (current := edit.GetValuePattern()) is not None
+                        and normalize_control_name(current.Value) == expected):
+                    buttons = [b for b in self.controls(SEND_BUTTONS) if "composer" in b.ClassName]
+                    if len(buttons) == 1 and self.controls(END_BUTTONS | MICROPHONE_BUTTONS):
+                        buttons[0].GetInvokePattern().Invoke()
+                        sent = True
+                        return True
                 time.sleep(0.15)
             return False
         except (COMError, LookupError, OSError):
@@ -596,7 +691,7 @@ class Desktop:
             self.close_call()
 
 
-def listen(model, settings, listen_only, device, should_stop):
+def listen(model, settings, listen_only, device, should_stop, on_connection=None):
     desktop = None if listen_only else Desktop()
     call_active = False
     controls_missing_since = None
@@ -630,16 +725,24 @@ def listen(model, settings, listen_only, device, should_stop):
             stack.callback(automatic_replay.close)
         names = ", ".join(microphone.name for microphone in microphones.values())
         print(f"Nasłuch lokalny: {names}. Ctrl+C wyłącza program.", flush=True)
-        print("Frazy startowe: " + " | ".join(settings.starts), flush=True)
+        print(f"Aktywne frazy: start {len(settings.starts)}, stop {len(settings.stops)}.", flush=True)
         last_block_at = time.monotonic()
+        published = None
         while not should_stop():
+            if on_connection and published != call_active:
+                on_connection(call_active)
+                published = call_active
             try:
-                index, block = blocks.get(timeout=0.25)
+                index, block, recorded_at = blocks.get(timeout=0.25)
             except queue.Empty:
                 if time.monotonic() - last_block_at >= 5:
                     raise RuntimeError("Mikrofon przestał przekazywać dźwięk.")
                 continue
             last_block_at = time.monotonic()
+            if last_block_at - recorded_at > 3:
+                # UI automation may block. Do not execute stale audio later.
+                reset_audio(microphones)
+                continue
             microphone = microphones.get(index)
             if microphone is None:
                 continue
@@ -650,14 +753,17 @@ def listen(model, settings, listen_only, device, should_stop):
                 try:
                     revision = phrase_revision()
                     if revision != settings_revision:
+                        updated = load_phrases()
+                        if automatic_replay and updated.chat_id != settings.chat_id:
+                            automatic_replay.cancel()
+                        settings = updated
                         settings_revision = revision
-                        settings = load_phrases()
                 except (OSError, ValueError) as exc:
                     print(f"Nie można wczytać ustawień fraz: {exc}", flush=True)
                 if not listen_only:
                     desktop.remember_window()
-                    if notice := take_notification():
-                        print(f"Wynik gotowy: {notice}", flush=True)
+                    if take_notification():
+                        print("Sygnał gotowości z MCP.", flush=True)
                         if settings.sounds["ready"] != "mute":
                             reply.ignore_input(now)
                         play_chime(settings.sounds["ready"])
@@ -670,19 +776,30 @@ def listen(model, settings, listen_only, device, should_stop):
                 ranked = sorted(candidates, key=lambda candidate: candidate[0], reverse=True)
                 candidates.clear()
                 for _, name, audio in ranked:
-                    command, _ = recognize(
+                    command, transcript = recognize(
                         model, audio, settings.starts, settings.stops, settings.speech_language,
                     )
+                    if should_stop():
+                        return
                     if command:
-                        print(f"Wykryto: {command} ({name})", flush=True)
+                        configured = settings.starts if command == "start" else settings.stops
+                        number = next((i for i, phrase in enumerate(configured, 1)
+                                       if phrase_words(transcript, settings.speech_language)
+                                       == phrase_words(phrase, settings.speech_language)), "?")
+                        print(f"Komenda: {command} #{number} ({name})", flush=True)
                         break
                 if listen_only and command is None:
                     print(f"Odebrano dźwięk bez komendy ({ranked[0][1]}).", flush=True)
             if listen_only:
                 continue
+            if command == "start" and call_active:
+                command = None
             if command or not settings.auto_replay:
-                if command == "stop" and automatic_replay.phase in {"wait", "speak"}:
+                if command == "stop" and automatic_replay.phase == "wait":
                     print("Anulowano automatyczny odczyt poleceniem głosowym.", flush=True)
+                    automatic_replay.cancel()
+                    reset_audio(microphones)
+                    continue
                 automatic_replay.cancel()
             elif now >= check_replay_at:
                 check_replay_at = now + 1
@@ -692,14 +809,14 @@ def listen(model, settings, listen_only, device, should_stop):
                     reset_audio(microphones)
                 elif replay_result == "resumed":
                     call_active = True
+                    reset_audio(microphones)
                     call_started_at = time.time()
                     controls_missing_since = None
                     check_status_at = time.monotonic() + 1
-            if reply.update(audio_meter.level, time.monotonic(), call_active and command != "stop",
-                            audio_meter.user_speaking):
-                if settings.sounds["spoken"] != "mute":
-                    print("Koniec odpowiedzi głosowej.", flush=True)
-                    play_chime(settings.sounds["spoken"])
+            if (reply.update(audio_meter.level, time.monotonic(), call_active and command != "stop",
+                             audio_meter.user_speaking) and settings.sounds["spoken"] != "mute"):
+                print("Koniec odpowiedzi głosowej.", flush=True)
+                play_chime(settings.sounds["spoken"])
             if not call_active:
                 if automatic_replay.phase == "wait":
                     continue
@@ -779,12 +896,15 @@ def listen(model, settings, listen_only, device, should_stop):
 
 def main():
     parser = argparse.ArgumentParser(description="Lokalne sterowanie rozmową głosową w Codexie.")
+    parser.add_argument("--version", action="version", version=f"{APP_NAME} {VERSION}")
     parser.add_argument("--model-dir", type=Path, default=MODEL)
     parser.add_argument("--prepare", action="store_true", help="Pobierz model, bez użycia mikrofonu.")
     parser.add_argument("--listen-only", action="store_true", help="Rozpoznawaj frazy bez sterowania Codexem.")
     parser.add_argument("--from-wav", type=Path, help="Rozpoznaj próbkę lokalną, bez sterowania Codexem.")
     parser.add_argument("--device", type=int, help="Numer mikrofonu widoczny w --list-devices.")
     parser.add_argument("--list-devices", action="store_true")
+    parser.add_argument("--check-automation", action="store_true",
+                        help="Sprawdź bibliotekę Windows UI Automation bez otwierania czatu.")
     parser.add_argument("--mcp", action="store_true", help="Uruchom lokalny interfejs MCP.")
     parser.add_argument("--notify", metavar="TEKST", help="Dodaj lokalny sygnał testowy.")
     parser.add_argument("--background", action="store_true", help="Zapisuj stan nasłuchu do lokalnego logu.")
@@ -800,6 +920,12 @@ def main():
     if args.list_devices:
         print(sd.query_devices())
         return
+    if args.check_automation:
+        desktop = Desktop()
+        if not desktop.ui.GetRootControl().ControlType:
+            parser.error("Windows UI Automation jest niedostępne.")
+        print("UI Automation OK")
+        return
     if args.prepare:
         download_model("base", output_dir=str(args.model_dir))
         return
@@ -811,9 +937,11 @@ def main():
         parser.error(f"Nie można wczytać fraz startowych: {exc}")
     with ExitStack() as cleanup:
         stop_event = None
+        connected = None
         if not args.from_wav and not args.listen_only:
             import win32event
-            from listener_state import LISTENER_MUTEX, STOP_EVENT
+
+            from listener_state import CONNECTED_EVENT, LISTENER_MUTEX, STOP_EVENT
 
             mutex = win32event.CreateMutex(None, False, LISTENER_MUTEX)
             cleanup.callback(mutex.Close)
@@ -824,6 +952,9 @@ def main():
             stop_event = win32event.CreateEvent(None, True, False, STOP_EVENT)
             cleanup.callback(stop_event.Close)
             win32event.ResetEvent(stop_event)
+            connected = win32event.CreateEvent(None, True, False, CONNECTED_EVENT)
+            cleanup.callback(connected.Close)
+            win32event.ResetEvent(connected)
         model = WhisperModel(str(args.model_dir), device="cpu", compute_type="int8",
                              cpu_threads=4, local_files_only=True)
         if args.from_wav:
@@ -837,11 +968,15 @@ def main():
                 return (stop_event is not None and
                         win32event.WaitForSingleObject(stop_event, 0) == win32event.WAIT_OBJECT_0)
 
-            listen(model, settings, args.listen_only, args.device, should_stop)
+            def on_connection(active):
+                if connected is not None:
+                    (win32event.SetEvent if active else win32event.ResetEvent)(connected)
+
+            listen(model, settings, args.listen_only, args.device, should_stop, on_connection)
             print("Wyłączono lokalny nasłuch.", flush=True)
         except KeyboardInterrupt:
             print("\nWyłączono lokalny nasłuch.")
-        except (COMError, OSError, RuntimeError, queue.Empty) as exc:
+        except (COMError, OSError, RuntimeError, queue.Empty, sd.PortAudioError) as exc:
             parser.exit(1, f"Błąd nasłuchu lub sterowania: {exc}\n")
 
 
